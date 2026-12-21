@@ -1,0 +1,16 @@
+name: Shared contracts
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose build web
+      - run: docker compose run --rm web python manage.py check
+      - run: docker compose run --rm web python manage.py makemigrations --check --dry-run
+      - run: docker compose run --rm web python manage.py migrate
+      - run: docker compose run --rm web python manage.py test
+      - if: always()
+        run: docker compose down

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+{% if lesson %}
+<a href="/">All lessons</a>
+<h1>{{ lesson.title }}</h1><pre>{{ lesson.content }}</pre>
+{% if result %}<p role="status">Score {{ result.correct }}/{{ result.total }} · +{{ result.xp_added }} XP</p>{% endif %}
+<form method="post">{% csrf_token %}
+{% for q in lesson.questions %}<fieldset><legend>{{ q.prompt }}</legend>
+{% for c in q.choices %}<label><input type="radio" name="{{ q.id }}" value="{{ c.id }}" required> {{ c.text }}</label>{% endfor %}
+</fieldset>{% endfor %}<button>Submit quiz</button></form>
+{% else %}
+<h1>Published lessons</h1>
+{% for item in lessons %}<p>{{ item.position }} · <a href="{% url 'lesson' item.id %}">{{ item.title }}</a></p>{% empty %}No published lessons yet.{% endfor %}
+{% endif %}
+{% endblock %}

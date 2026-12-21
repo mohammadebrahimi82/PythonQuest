@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Python learning lab</title>
+<style>
+body{max-width:42rem;margin:6vh auto;padding:1rem;font:18px/1.6 system-ui;background:#f3f7fa;color:#172941}
+header{display:flex;align-items:center;justify-content:space-between}a{color:#155d62}
+main{background:white;padding:2rem;border-radius:18px;margin-top:2rem}
+pre{background:#152d42;color:#a6f3d6;padding:1rem;border-radius:10px;white-space:pre-wrap}
+button,input{font:inherit} button{border:0;padding:.4rem 1rem;border-radius:7px;background:#126762;color:white;cursor:pointer}
+fieldset{margin:1rem 0;border:1px solid #b8ccd5}label{display:block}
+</style>
+<header><strong>PYTHON / Learning lab</strong>{% if user.is_authenticated %}<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Sign out</button></form>{% endif %}</header>
+<main>{% block content %}{% endblock %}</main></html>

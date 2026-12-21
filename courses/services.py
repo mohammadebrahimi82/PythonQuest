@@ -1,0 +1,44 @@
+"""Public reads use explicit fields so the learner never receives an answer key."""
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import transaction
+from django.shortcuts import get_object_or_404
+from .models import Lesson
+
+
+def visible():
+    return Lesson.objects.filter(published=True, course__published=True)
+
+
+def list_lessons():
+    return list(visible().values("id", "course_id", "title", "position"))
+
+
+def get_lesson(lesson_id):
+    lesson = get_object_or_404(visible(), pk=lesson_id)
+    return {
+        "id": lesson.pk, "course_id": lesson.course_id, "title": lesson.title,
+        "content": lesson.content, "difficulty": lesson.difficulty,
+        "questions": [
+            {"id": q.pk, "prompt": q.prompt,
+             "choices": list(q.choices.order_by("id").values("id", "text"))}
+            for q in lesson.questions.order_by("id")
+        ],
+    }
+
+
+@transaction.atomic
+def publish_lesson(teacher, lesson_id):
+    lesson = Lesson.objects.select_for_update().get(pk=lesson_id)
+    if teacher.pk != lesson.course.teacher_id or not teacher.has_perm("courses.change_lesson"):
+        raise PermissionDenied
+    if not lesson.content.strip() or not lesson.title.strip() or not lesson.questions.exists():
+        raise ValidationError("A lesson needs a title, content and quiz.")
+    for q in lesson.questions.all():
+        choices = list(q.choices.all())
+        labels = {c.text.strip().casefold() for c in choices}
+        if (not q.prompt.strip() or not q.explanation.strip() or len(choices) < 2
+                or "" in labels or len(labels) != len(choices)
+                or sum(c.correct for c in choices) != 1):
+            raise ValidationError("Check the prompt, explanation, options and single answer key.")
+    lesson.published = True
+    lesson.save(update_fields=["published"])

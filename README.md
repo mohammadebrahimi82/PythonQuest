@@ -1,0 +1,40 @@
+# Gamified Python learning • Phase 1
+
+Two developers share one Django project. The starter demonstrates a course-to-learner handoff. Open AGENTS.md for the two AI prompts and the service contract. See docs/design.md for diagrams and the Sprint 1 checklist.
+
+## Start with Docker Compose
+
+Use Docker Desktop with Linux containers on Windows. Stop the old local server with Ctrl+C. Extract into a fresh folder. Keep your old project and SQLite file as a backup. This version creates a new PostgreSQL database. Old accounts, passwords and saved progress are not transferred.
+
+From the directory with compose.yaml run
+
+```powershell
+docker compose up --build
+```
+
+Visit http://127.0.0.1:8000/ and use demo-learner with the random password in the first web startup log. If you miss it, open another terminal in the same folder and reset it. Run the tests there too.
+
+```powershell
+docker compose exec web python manage.py changepassword demo-learner
+docker compose exec web python manage.py test
+```
+
+Choose Variables and submit 5 twice. Expect +10 then +0 XP. The demo seed has two visible lessons and one draft. D2 must deliver the separate five-lesson Course 1 described in Sprint-1.md.
+
+Use docker compose down to stop services. The named PostgreSQL volume persists. Avoid the -v option because it removes stored progress. Redis entries expire after 15 minutes. The offline tutor service exercises the cache and can run without it after startup. Live AI and leaderboard features remain future work.
+
+Local development only. Debug mode, a local database password and a per-process Django secret are configured for the demo. Only the web port is bound to localhost. Set POSTGRES_PASSWORD in a private .env before first startup to override the local default. A web restart may require signing in again.
+
+## Work together
+
+1. One person extracts the archive and commits the contents of PythonQuest, including .github and .gitignore, to one shared repository. Keep manage.py at the repository root. Both developers start from this same commit. Do not upload the ZIP as the only repository file.
+2. The second developer clones the repository. Both run the tests and demo independently. Never exchange database volumes. To see each other's content, use the seed command, test data, or the same running demo instance.
+3. Create branches feature/US-07-authoring and feature/US-02-progress. Use the prompts in AGENTS.md. Keep the first pull requests small. Each developer reviews the other's changes.
+4. Meet at the first integration checkpoint as soon as manual publishing works. Create a fresh lesson in A's form and complete it in B's screen. Verify score, saved progress and repeat XP. Do this before integrating AI.
+5. CI runs on pushes and pull requests once the workflow is enabled on GitHub. Locally run docker compose exec web python manage.py test tests.test_contract for the shared tests. Run docker compose exec web python manage.py migrate after pulling new migrations.
+
+## Scope
+
+Working base — Django login/logout, seed command, publish validation service, lesson list, quiz submission, saved attempts, completion, one-time XP, fallback explanation service and contract tests.
+
+Still to build — registration, role management, authoring pages, AI provider client, AI draft review, tutor UI, learner progress views, levels, streaks and badges. The sample pages are deliberately small. No API keys or paid calls are needed. This foundation does not mark any full user story complete.
