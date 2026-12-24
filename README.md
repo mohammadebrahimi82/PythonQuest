@@ -1,4 +1,4 @@
-# Gamified Python learning • Phase 1
+# Gamified Python learning • Sprint 1
 
 Two developers share one Django project. The starter demonstrates a course-to-learner handoff. Open AGENTS.md for the two AI prompts and the service contract. See docs/design.md for diagrams and the Sprint 1 checklist.
 
@@ -37,4 +37,35 @@ Local development only. Debug mode, a local database password and a per-process 
 
 Working base — Django login/logout, seed command, publish validation service, lesson list, quiz submission, saved attempts, completion, one-time XP, fallback explanation service and contract tests.
 
-Still to build — registration, role management, authoring pages, AI provider client, AI draft review, tutor UI, learner progress views, levels, streaks and badges. The sample pages are deliberately small. No API keys or paid calls are needed. This foundation does not mark any full user story complete.
+Still to build — registration, role management, AI provider client, AI draft review, tutor UI, learner progress views, levels, streaks and badges. The sample pages are deliberately small. No API keys or paid calls are needed. This foundation does not mark any full user story complete.
+
+## Try manual authoring (US-07)
+
+On the feature branch, rebuild the web image for the new Markdown dependencies. From the project root run
+
+```sh
+docker compose up -d --build
+docker compose exec web python manage.py test
+docker compose exec web python manage.py create_teacher teacher1
+```
+
+Save the generated password privately. The last command runs once per new account. For an existing teacher use `docker compose exec web python manage.py changepassword teacher1`. The seeded demo-author account is reserved for fixtures.
+
+1. Open http://localhost:8000/studio/ and sign in as teacher1. Sign out of any learner session first.
+2. Choose **New course**, enter a title and save. Add a lesson, choose a position and difficulty and paste the following example.
+
+````markdown
+## Predict the output
+How much do two notebooks cost?
+
+```python
+price = 12
+print(price * 2)
+```
+````
+
+3. Open **Edit quiz**, then **New question**. Ask what the program prints. Enter 12 and 24, select Choice 2 and explain the multiplication. Save and choose **Preview**.
+4. In a private browser window, sign in as demo-learner at http://localhost:8000/. Confirm the draft is hidden. Approve and publish in the teacher window, then refresh the learner window. Submit 24 twice and check +10 XP followed by +0 XP.
+5. Publication locks the lesson and its questions to preserve existing quiz history. Review before approving. The course can still be renamed and additional lessons can be added.
+
+This milestone covers manual authoring. AI drafting, tutor generation and published lesson revisions are outside this change. No new migrations are needed.

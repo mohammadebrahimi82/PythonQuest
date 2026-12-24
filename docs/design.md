@@ -77,3 +77,9 @@ Provider selection is complete. Next sprint candidates include US-01 placement a
 ## AI decisions to record before live integration
 
 For each feature record problem, inputs, response schema, checks, failure behavior and evidence. Authoring should request a lesson draft and structured questions, validate types and choices, then require human review for factual correctness. Tutor requests should include only relevant lesson context, skill band and any verified mistake. Fall back to local help on failure. Keep credentials server-side. Record response time and cost without personal data. Add prompt examples and tests for timeouts, invalid JSON and misleading answers.
+
+## Manual authoring • US-07
+
+The studio uses the existing courses.change_lesson permission plus course ownership. Teacher provisioning grants no Django admin privileges. The course owner comes from the session. A teacher can rename a course, add ordered lesson drafts and edit draft quizzes. The editor supports two to four distinct choices and one correct key. Preview and the learner page share the same sanitized Markdown renderer. Python fences are highlighted as text and never executed.
+
+Draft writes and publication lock the lesson row in a transaction. The existing publish_lesson service validates the answer keys. The studio also publishes the parent course in that transaction. Other draft lessons remain private. Learning and reward interfaces are unchanged. See courses/tests/test_studio.py for the teacher-to-learner regression test.
