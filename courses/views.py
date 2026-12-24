@@ -46,7 +46,7 @@ def lesson_form(request, course_id=None, pk=None):
     form = LessonForm(request.POST if request.method == "POST" else None, instance=lesson)
     if request.method == "POST" and form.is_valid():
         form.save()
-        messages.success(request, "Lesson saved as a draft.")
+        messages.success(request, "Draft saved. Learners will see it after you approve and publish it.")
         return redirect("studio:course", course.pk)
     return render(request, "courses/form.html", {
         "form": form, "course": course, "kind": "lesson",

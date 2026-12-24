@@ -4,9 +4,20 @@
 <div class="row"><h2>Lessons</h2><a class="btn" href="{% url 'studio:new_lesson' course.pk %}">+ New lesson</a></div>
 {% for lesson in course.lessons.all %}
 <section><div class="row"><h2>{{ lesson.position }} · {{ lesson.title }}</h2>{% include 'courses/status.html' with item=lesson %}</div>
-<p>{{ lesson.questions.count }} question{{ lesson.questions.count|pluralize }}</p>
-<div class="row">{% if not lesson.published %}<a href="{% url 'studio:edit_lesson' lesson.pk %}">Edit lesson</a><a href="{% url 'studio:quiz' lesson.pk %}">Edit quiz</a>{% endif %}
-<a class="btn" href="{% url 'studio:preview' lesson.pk %}">Preview</a>
+{% with count=lesson.questions.count %}
+<p>{{ count }} question{{ count|pluralize }}</p>
+{% if not lesson.published %}
+<p>Hidden from learners. {% if count %}Review the preview and select <strong>Approve and publish</strong>.{% else %}Add a quiz question, then preview and publish this lesson.{% endif %}</p>
+{% endif %}
+<div class="row">
+{% if not lesson.published %}
+<a href="{% url 'studio:edit_lesson' lesson.pk %}">Edit lesson</a>
+<a href="{% url 'studio:quiz' lesson.pk %}">Edit quiz</a>
+{% elif course.published %}
+<a href="{% url 'lesson' lesson.pk %}">Open in learner view</a>
+{% endif %}
+<a class="btn" href="{% url 'studio:preview' lesson.pk %}">{% if not lesson.published and count %}Preview &amp; publish{% else %}Preview{% endif %}</a>
 </div></section>
+{% endwith %}
 {% empty %}<p>Add your first lesson, then write its quiz.</p>{% endfor %}
 {% endblock %}

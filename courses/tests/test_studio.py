@@ -122,3 +122,13 @@ class Studio(TestCase):
         for action in ["edit/", "quiz/", "preview/"]:
             self.assertEqual(self.client.get(self.url + action).status_code, 404)
             self.assertEqual(self.client.post(self.url + action).status_code, 404)
+
+    def test_visibility_guidance_changes_with_lesson_state(self):
+        self.make_lesson()
+        course = f"/studio/{self.course.pk}/"
+        self.assertContains(self.client.get(course), "Hidden from learners")
+        self.assertContains(self.client.get(self.url + "preview/"), "Add a quiz question")
+        self.client.post(self.url + "quiz/new/", self.question)
+        self.assertContains(self.client.get(course), "Preview &amp; publish")
+        self.client.post(self.url + "preview/")
+        self.assertContains(self.client.get(course), f'href="/lessons/{self.lesson.pk}/"')

@@ -11,5 +11,5 @@
 </section>
 {% empty %}<p>Add at least one question to publish this lesson.</p>{% endfor %}
 <a href="{% url 'studio:course' course.pk %}">Back to course</a>
-{% if lesson.questions.exists %} · <a href="{% url 'studio:preview' lesson.pk %}">Preview</a>{% endif %}
+{% if lesson.questions.exists %} · <a href="{% url 'studio:preview' lesson.pk %}">Preview &amp; publish</a>{% endif %}
 {% endblock %}
