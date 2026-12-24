@@ -1,8 +1,9 @@
 {% extends "base.html" %}
+{% load lesson_text %}
 {% block content %}
 {% if lesson %}
 <a href="/">All lessons</a>
-<h1>{{ lesson.title }}</h1><pre>{{ lesson.content }}</pre>
+<h1>{{ lesson.title }}</h1><article>{{ lesson.content|lesson_text }}</article>
 {% if result %}<p role="status">Score {{ result.correct }}/{{ result.total }} · +{{ result.xp_added }} XP</p>{% endif %}
 <form method="post">{% csrf_token %}
 {% for q in lesson.questions %}<fieldset><legend>{{ q.prompt }}</legend>

@@ -1,0 +1,26 @@
+{% extends 'courses/base.html' %}
+{% load lesson_text %}
+{% block body %}
+<header><h1>Lesson preview</h1>{% include 'courses/status.html' with item=lesson %}</header>
+<section>
+<h2>{{ lesson.title }}</h2>
+<article>{{ lesson.content|lesson_text }}</article>
+{% for q in questions %}
+<fieldset><legend>{{ q.prompt }}</legend>
+{% for choice in q.choices.all %}
+<label><input type="radio" name="q{{ q.pk }}"> {{ choice.text }}</label>
+{% endfor %}</fieldset>
+{% empty %}<p>This draft is hidden from learners. Add at least one quiz question before publishing.</p><a class="btn" href="{% url 'studio:quiz' lesson.pk %}">Add a quiz question</a>{% endfor %}
+</section>
+{% if not lesson.published %}
+<div class="row"><a href="{% url 'studio:edit_lesson' lesson.pk %}">Edit lesson</a>
+<a href="{% url 'studio:quiz' lesson.pk %}">Edit quiz</a></div>
+{% if questions %}
+<p>Publishing makes this course and lesson visible to learners. This locks the lesson and quiz. Other drafts stay private.</p>
+<form method="post">{% csrf_token %}<button>Approve and publish</button></form>
+{% endif %}
+{% else %}
+<p>Published lessons are locked to preserve learner results.</p>
+<a href="{% url 'lesson' lesson.pk %}">Open learner page</a>
+{% endif %}
+{% endblock %}

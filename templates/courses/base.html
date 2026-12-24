@@ -1,0 +1,14 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Teacher studio · PythonQuest</title>
+<link rel="stylesheet" href="{% static 'courses/studio.css' %}"></head>
+<body><aside>
+<a class="brand" href="{% url 'studio:index' %}"><b>&gt;_</b> PythonQuest</a>
+<nav><a class="selected" href="{% url 'studio:index' %}">My courses</a><a href="/">Learner view</a></nav>
+<form action="{% url 'logout' %}" method="post">{% csrf_token %}<span>{{ user.username }}</span> <button class="link">Sign out</button></form>
+</aside><main>
+<div class="crumb"><a href="{% url 'studio:index' %}">Teacher studio</a>{% if course.pk %} / <a href="{% url 'studio:course' course.pk %}">{{ course.title }}</a>{% endif %}</div>
+{% for message in messages %}<p role="status" class="{{ message.tags }}">{{ message }}</p>{% endfor %}
+{% block body %}{% endblock %}</main></body></html>

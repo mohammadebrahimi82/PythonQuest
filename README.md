@@ -1,4 +1,4 @@
-# Gamified Python learning • Phase 1
+# Gamified Python learning • Sprint 1
 
 Two developers share one Django project. The starter demonstrates a course-to-learner handoff. Open AGENTS.md for the two AI prompts and the service contract. See docs/design.md for diagrams and the Sprint 1 checklist.
 
@@ -37,4 +37,57 @@ Local development only. Debug mode, a local database password and a per-process 
 
 Working base — Django login/logout, seed command, publish validation service, lesson list, quiz submission, saved attempts, completion, one-time XP, fallback explanation service and contract tests.
 
-Still to build — registration, role management, authoring pages, AI provider client, AI draft review, tutor UI, learner progress views, levels, streaks and badges. The sample pages are deliberately small. No API keys or paid calls are needed. This foundation does not mark any full user story complete.
+Still to build — registration, role management, AI provider client, AI draft review, tutor UI, learner progress views, levels, streaks and badges. The sample pages are deliberately small. No API keys or paid calls are needed. This foundation does not mark any full user story complete.
+
+## Try manual authoring (US-07)
+
+On the feature branch, rebuild the web image for the new Markdown dependencies. From the project root run
+
+```sh
+docker compose up -d --build
+docker compose exec web python manage.py test
+docker compose exec web python manage.py create_teacher teacher1
+```
+
+Save the generated password privately. The last command runs once per new account. For an existing teacher use `docker compose exec web python manage.py changepassword teacher1`. The seeded demo-author account is reserved for fixtures.
+
+1. Open http://localhost:8000/studio/ and sign in as teacher1. Sign out of any learner session first.
+2. Choose **New course**, enter a title and save. Add a lesson, choose a position and difficulty and paste the following example.
+
+````markdown
+## Predict the output
+How much do two notebooks cost?
+
+```python
+price = 12
+print(price * 2)
+```
+````
+
+3. Open **Edit quiz**, then **New question**. Ask what the program prints. Enter 12 and 24, select Choice 2 and explain the multiplication. Save and choose **Preview**.
+4. In a private browser window, sign in as demo-learner at http://localhost:8000/. Confirm the draft is hidden. Approve and publish in the teacher window, then refresh the learner window. Submit 24 twice and check +10 XP followed by +0 XP.
+5. Publication locks the lesson and its questions to preserve existing quiz history. Review before approving. The course can still be renamed and additional lessons can be added.
+
+This milestone covers manual authoring. AI drafting, tutor generation and published lesson revisions are outside this change. No new migrations are needed.
+
+## Generate one quiz question with AI
+
+This optional backend uses an HTTPS, OpenAI-compatible Chat Completions endpoint with Bearer authentication. In the same directory as compose.yaml, create a private .env file with the following three entries. Replace the example values with the exact endpoint, model ID and key from your provider. Never commit the file or share the key.
+
+```dotenv
+AI_CHAT_URL=https://provider.example/v1/chat/completions
+AI_MODEL=your-model-id
+AI_API_KEY=your-local-key
+```
+
+Run `docker compose up -d --build` after updating the branch. After changing only environment variables, use `docker compose up -d --force-recreate web`. The key is only used by the web backend. Manual quiz editing works without any AI settings.
+
+In Teacher studio, open a draft lesson and choose **Edit quiz**. Enter a focus such as “Ask about the final value of x” and click **Generate question**. Check the four choices, key and explanation before saving. Each request can incur provider charges. The provider receives your instruction, lesson title, difficulty and up to 8,000 characters of lesson text. Keep sensitive information out of those fields.
+
+Use **Preview & publish** and then **Approve and publish**. After publication, click **Open in learner view** or refresh the learner's lesson list. The server only lists lessons when both course and lesson are published. Drafts stay private.
+
+### Diagnose AI connectivity
+
+Run `docker compose exec web python manage.py check_ai` inside the project directory. This prints configuration checks for the team's GapGPT setup and sends an HTTPS HEAD request without an API key or lesson. A response such as 401 or 405 confirms an HTTP response was received, even when the endpoint rejects unauthenticated HEAD requests. It does not verify model access or payment status. For other providers, the GapGPT-specific checks may read False.
+
+Generation allows 20 seconds for connection and 60 seconds per response socket operation. Requests are never retried automatically. Keep .env private.

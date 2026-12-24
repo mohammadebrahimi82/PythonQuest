@@ -1,0 +1,24 @@
+{% extends 'courses/base.html' %}
+{% block body %}
+<header><h1>{{ lesson.title }} · Quiz</h1><a class="btn" href="{% url 'studio:new_question' lesson.pk %}">+ New question</a></header>
+<section>
+<h2>Ask AI for a question</h2>
+<form method="post" action="{% url 'studio:suggest' lesson.pk %}" onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='Generating…'">
+{% csrf_token %}
+<label for="focus">What should it test? (optional)</label>
+<input id="focus" name="focus" maxlength="400" value="{{ focus }}" placeholder="Ask learners to predict the output of a loop">
+<p class="helptext">Sends the lesson title, difficulty, first 8,000 characters and your instructions to the configured AI provider. Review the result before saving.</p>
+<button>Generate question</button>
+</form></section>
+{% for q in lesson.questions.all %}
+<section>
+<h2>{{ forloop.counter }}. {{ q.prompt }}</h2>
+<ol>{% for choice in q.choices.all %}<li>{{ choice.text }} {% if choice.correct %}<small class="live">Correct</small>{% endif %}</li>{% endfor %}</ol>
+<p>{{ q.explanation }}</p>
+<div class="row"><a href="{% url 'studio:edit_question' lesson.pk q.pk %}">Edit question</a>
+<a class="danger" href="{% url 'studio:remove' lesson.pk q.pk %}">Remove</a></div>
+</section>
+{% empty %}<p>Add at least one question to publish this lesson.</p>{% endfor %}
+<a href="{% url 'studio:course' course.pk %}">Back to course</a>
+{% if lesson.questions.exists %} · <a href="{% url 'studio:preview' lesson.pk %}">Preview &amp; publish</a>{% endif %}
+{% endblock %}
