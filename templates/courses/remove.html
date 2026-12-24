@@ -1,0 +1,6 @@
+{% extends 'courses/base.html' %}
+{% block body %}
+<h1>Remove this question?</h1><section><p>{{ question.prompt }}</p>
+<form method="post">{% csrf_token %}<div class="row"><button>Confirm removal</button>
+<a href="{% url 'studio:quiz' lesson.pk %}">Cancel</a></div></form></section>
+{% endblock %}

@@ -9,4 +9,8 @@ urlpatterns = [
     path("<int:pk>/edit/", views.course_form, name="rename"),
     path("<int:course_id>/lessons/new/", views.lesson_form, name="new_lesson"),
     path("lessons/<int:pk>/edit/", views.lesson_form, name="edit_lesson"),
+    path("lessons/<int:pk>/quiz/", views.quiz, name="quiz"),
+    path("lessons/<int:pk>/quiz/new/", views.question_form, name="new_question"),
+    path("lessons/<int:pk>/quiz/<int:question_id>/", views.question_form, name="edit_question"),
+    path("lessons/<int:pk>/quiz/<int:question_id>/remove/", views.remove_question, name="remove"),
 ]

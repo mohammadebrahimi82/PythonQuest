@@ -67,3 +67,22 @@ class Studio(TestCase):
         self.assertIn("highlight", html)
         self.assertNotIn("<script>", html)
         self.assertNotIn("onerror", html)
+
+    question = dict(prompt="Length of [5]?", option_1="1", option_2="5", key=1,
+                    explanation="Only one item.")
+
+    def test_quiz_edit_and_removal(self):
+        self.make_lesson()
+        new = self.url + "quiz/new/"
+        for invalid in [dict(option_1="5"), dict(key=4), dict(key=""), dict(explanation="")]:
+            self.assertEqual(self.client.post(new, dict(self.question, **invalid)).status_code, 200)
+        self.assertFalse(self.lesson.questions.exists())
+        self.client.post(new, self.question)
+        q = self.lesson.questions.get()
+        edit = self.url + f"quiz/{q.pk}/"
+        self.assertContains(self.client.get(edit), "Only one item.")
+        self.client.post(edit, dict(self.question, option_1="2", option_2="1", key=2))
+        self.assertEqual(q.choices.get(correct=True).text, "1")
+        self.assertContains(self.client.get(edit + "remove/"), "Confirm removal")
+        self.client.post(edit + "remove/")
+        self.assertFalse(self.lesson.questions.exists())

@@ -5,7 +5,7 @@
 {% for lesson in course.lessons.all %}
 <section><div class="row"><h2>{{ lesson.position }} · {{ lesson.title }}</h2>{% include 'courses/status.html' with item=lesson %}</div>
 <p>{{ lesson.questions.count }} question{{ lesson.questions.count|pluralize }}</p>
-<div class="row">{% if not lesson.published %}<a href="{% url 'studio:edit_lesson' lesson.pk %}">Edit lesson</a>{% endif %}
+<div class="row">{% if not lesson.published %}<a href="{% url 'studio:edit_lesson' lesson.pk %}">Edit lesson</a><a href="{% url 'studio:quiz' lesson.pk %}">Edit quiz</a>{% endif %}
 </div></section>
 {% empty %}<p>Add your first lesson, then write its quiz.</p>{% endfor %}
 {% endblock %}

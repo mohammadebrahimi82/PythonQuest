@@ -1,10 +1,10 @@
 from django.contrib import messages
 from django.db.models import Count
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 
 from .authoring import owned_course, owned_lesson, teacher_page
-from .forms import CourseForm, LessonForm
-from .models import Course, Lesson
+from .forms import CourseForm, LessonForm, QuestionForm
+from .models import Course, Lesson, Question
 
 
 @teacher_page
@@ -49,3 +49,36 @@ def lesson_form(request, course_id=None, pk=None):
     return render(request, "courses/form.html", {
         "form": form, "course": course, "kind": "lesson",
         "heading": "Edit lesson" if pk else "New lesson"})
+
+
+@teacher_page
+def quiz(request, pk):
+    lesson = owned_lesson(request, pk)
+    return render(request, "courses/quiz.html", {"lesson": lesson, "course": lesson.course})
+
+
+@teacher_page
+def question_form(request, pk, question_id=None):
+    lesson = owned_lesson(request, pk)
+    question = (get_object_or_404(lesson.questions, pk=question_id) if question_id
+                else Question(lesson=lesson))
+    form = QuestionForm(request.POST if request.method == "POST" else None, question=question)
+    if request.method == "POST" and form.is_valid():
+        form.save_draft(question)
+        messages.success(request, "Question saved.")
+        return redirect("studio:quiz", pk)
+    return render(request, "courses/form.html", {
+        "form": form, "course": lesson.course, "lesson": lesson, "kind": "question",
+        "heading": "Edit question" if question_id else "New question"})
+
+
+@teacher_page
+def remove_question(request, pk, question_id):
+    lesson = owned_lesson(request, pk)
+    question = get_object_or_404(lesson.questions, pk=question_id)
+    if request.method == "POST":
+        question.delete()
+        messages.success(request, "Question removed.")
+        return redirect("studio:quiz", pk)
+    return render(request, "courses/remove.html", {
+        "question": question, "course": lesson.course, "lesson": lesson})
