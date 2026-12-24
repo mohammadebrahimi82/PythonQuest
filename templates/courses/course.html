@@ -1,0 +1,5 @@
+{% extends 'courses/base.html' %}
+{% block body %}
+<header><h1>{{ course.title }}</h1>{% include 'courses/status.html' with item=course %}<a href="{% url 'studio:rename' course.pk %}">Rename</a></header>
+<h2>Lessons</h2>
+{% endblock %}

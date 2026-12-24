@@ -1,0 +1,8 @@
+{% extends 'courses/base.html' %}
+{% block body %}
+<h1>{{ heading }}</h1>
+<section><form method="post">{% csrf_token %}{{ form.as_p }}
+<div class="row"><button>Save {{ kind|default:"course" }}</button>
+{% if course.pk %}<a href="{% url 'studio:course' course.pk %}">Back to course</a>{% else %}<a href="{% url 'studio:index' %}">Cancel</a>{% endif %}</div>
+</form></section>
+{% endblock %}

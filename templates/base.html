@@ -9,5 +9,5 @@ pre{background:#152d42;color:#a6f3d6;padding:1rem;border-radius:10px;white-space
 button,input{font:inherit} button{border:0;padding:.4rem 1rem;border-radius:7px;background:#126762;color:white;cursor:pointer}
 fieldset{margin:1rem 0;border:1px solid #b8ccd5}label{display:block}
 </style>
-<header><strong>PYTHON / Learning lab</strong>{% if user.is_authenticated %}<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Sign out</button></form>{% endif %}</header>
+<header><strong>PYTHON / Learning lab</strong>{% if user.is_authenticated %}{% if perms.courses.change_lesson %}<a href="{% url 'studio:index' %}">Teacher studio</a>{% endif %}<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Sign out</button></form>{% endif %}</header>
 <main>{% block content %}{% endblock %}</main></html>

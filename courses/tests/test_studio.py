@@ -21,3 +21,22 @@ class Studio(TestCase):
         with self.assertRaises(CommandError):
             call_command("create_teacher", "student")
         self.assertFalse(self.learner.has_perm("courses.change_lesson"))
+
+    def test_dashboard_and_course_ownership(self):
+        self.assertContains(self.client.get("/studio/"), "New course")
+        self.client.post("/studio/new/", {"title": "First", "teacher": self.learner.pk})
+        course = Course.objects.get()
+        self.assertEqual(course.teacher, self.teacher)
+        self.assertFalse(course.published)
+        url = f"/studio/{course.pk}/"
+        self.assertContains(self.client.get(url), "First")
+        self.client.post(url + "edit/", {"title": "Second"})
+        self.assertContains(self.client.get("/studio/"), "Second")
+        call_command("create_teacher", "other", stdout=StringIO())
+        self.client.force_login(User.objects.get(username="other"))
+        self.assertNotContains(self.client.get("/studio/"), "Second")
+        self.assertEqual(self.client.post(url + "edit/", {"title": "Taken"}).status_code, 404)
+        self.client.force_login(self.learner)
+        self.assertEqual(self.client.get("/studio/").status_code, 403)
+        self.client.logout()
+        self.assertEqual(self.client.get("/studio/").status_code, 302)
