@@ -1,5 +1,11 @@
 {% extends 'courses/base.html' %}
 {% block body %}
 <header><h1>{{ course.title }}</h1>{% include 'courses/status.html' with item=course %}<a href="{% url 'studio:rename' course.pk %}">Rename</a></header>
-<h2>Lessons</h2>
+<div class="row"><h2>Lessons</h2><a class="btn" href="{% url 'studio:new_lesson' course.pk %}">+ New lesson</a></div>
+{% for lesson in course.lessons.all %}
+<section><div class="row"><h2>{{ lesson.position }} · {{ lesson.title }}</h2>{% include 'courses/status.html' with item=lesson %}</div>
+<p>{{ lesson.questions.count }} question{{ lesson.questions.count|pluralize }}</p>
+<div class="row">{% if not lesson.published %}<a href="{% url 'studio:edit_lesson' lesson.pk %}">Edit lesson</a>{% endif %}
+</div></section>
+{% empty %}<p>Add your first lesson, then write its quiz.</p>{% endfor %}
 {% endblock %}

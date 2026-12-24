@@ -40,3 +40,30 @@ class Studio(TestCase):
         self.assertEqual(self.client.get("/studio/").status_code, 403)
         self.client.logout()
         self.assertEqual(self.client.get("/studio/").status_code, 302)
+
+    def make_lesson(self):
+        self.course = Course.objects.create(teacher=self.teacher, title="Python")
+        self.data = dict(title="Lists", position=1, difficulty=1, content="## Lists")
+        self.new = f"/studio/{self.course.pk}/lessons/new/"
+        self.client.post(self.new, self.data)
+        self.lesson = Lesson.objects.get()
+        self.url = f"/studio/lessons/{self.lesson.pk}/"
+
+    def test_lesson_edit_and_position(self):
+        self.make_lesson()
+        self.assertContains(self.client.post(self.new, self.data), "position is taken")
+        self.client.post(self.url + "edit/", dict(self.data, title="Numbers"))
+        self.lesson.refresh_from_db()
+        self.assertEqual(self.lesson.title, "Numbers")
+        self.assertFalse(self.lesson.published)
+        Lesson.objects.update(published=True)
+        self.assertEqual(self.client.post(self.url + "edit/", self.data).status_code, 403)
+
+    def test_rendering(self):
+        from courses.templatetags.lesson_text import lesson_text
+        html = lesson_text("## Hello\n<script>alert(1)</script>\n<img onerror=x>\n"
+                           "```python\nprint('<script>')\n```")
+        self.assertIn("<h2>Hello</h2>", html)
+        self.assertIn("highlight", html)
+        self.assertNotIn("<script>", html)
+        self.assertNotIn("onerror", html)
