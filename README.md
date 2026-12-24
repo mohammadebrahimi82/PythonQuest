@@ -85,3 +85,9 @@ Run `docker compose up -d --build` after updating the branch. After changing onl
 In Teacher studio, open a draft lesson and choose **Edit quiz**. Enter a focus such as “Ask about the final value of x” and click **Generate question**. Check the four choices, key and explanation before saving. Each request can incur provider charges. The provider receives your instruction, lesson title, difficulty and up to 8,000 characters of lesson text. Keep sensitive information out of those fields.
 
 Use **Preview & publish** and then **Approve and publish**. After publication, click **Open in learner view** or refresh the learner's lesson list. The server only lists lessons when both course and lesson are published. Drafts stay private.
+
+### Diagnose AI connectivity
+
+Run `docker compose exec web python manage.py check_ai` inside the project directory. This prints configuration checks for the team's GapGPT setup and sends an HTTPS HEAD request without an API key or lesson. A response such as 401 or 405 confirms an HTTP response was received, even when the endpoint rejects unauthenticated HEAD requests. It does not verify model access or payment status. For other providers, the GapGPT-specific checks may read False.
+
+Generation allows 20 seconds for connection and 60 seconds per response socket operation. Requests are never retried automatically. Keep .env private.

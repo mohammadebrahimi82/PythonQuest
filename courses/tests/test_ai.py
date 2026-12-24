@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 from django.contrib.auth.models import User
 from django.core.management import call_command
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 
 from courses.models import Course
 
@@ -76,3 +76,40 @@ class SuggestionTests(TestCase):
         self.lesson.save()
         self.assertEqual(self.client.post(self.url + "suggest/").status_code, 403)
         complete.assert_not_called()
+
+
+
+
+@patch.dict("os.environ", AI_CHAT_URL="https://api.gapgpt.ir/v1/chat/completions",
+            AI_MODEL="gpt-4o-mini", AI_API_KEY="private-placeholder")
+@patch("ai_core.questions.HTTPSConnection")
+class Diagnostics(SimpleTestCase):
+    def test_probe_sends_no_credentials(self, connect):
+        api = connect.return_value
+        api.getresponse.return_value.status = 405
+        output = StringIO()
+        call_command("check_ai", stdout=output)
+        api.request.assert_called_once_with("HEAD", "/v1/chat/completions")
+        self.assertIn("HTTPS reachable (HEAD HTTP 405)", output.getvalue())
+        self.assertNotIn("private-placeholder", output.getvalue())
+
+    def test_connect_errors_are_specific(self, connect):
+        import socket
+        import ssl
+        from django.core.management import CommandError
+        for exception, message in [(socket.gaierror(), "DNS"), (TimeoutError(), "Timeout"),
+                                   (ssl.SSLCertVerificationError(), "TLS certificate"),
+                                   (ConnectionRefusedError(), "Connection refused")]:
+            connect.return_value.connect.side_effect = exception
+            with self.assertRaisesRegex(CommandError, message):
+                call_command("check_ai", stdout=StringIO())
+
+    def test_generation_timeout_is_not_retried(self, connect):
+        from ai_core.questions import complete, DraftError
+        api = connect.return_value
+        api.getresponse.side_effect = TimeoutError("private-placeholder")
+        with self.assertRaisesRegex(DraftError, "AI response") as error:
+            complete([])
+        self.assertNotIn("private-placeholder", str(error.exception))
+        api.sock.settimeout.assert_called_once_with(60)
+        api.request.assert_called_once()
