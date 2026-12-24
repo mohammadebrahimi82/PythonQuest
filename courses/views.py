@@ -1,3 +1,5 @@
+from django.core.exceptions import ValidationError
+from .services import publish_lesson
 from django.contrib import messages
 from django.db.models import Count
 from django.shortcuts import get_object_or_404, redirect, render
@@ -82,3 +84,21 @@ def remove_question(request, pk, question_id):
         return redirect("studio:quiz", pk)
     return render(request, "courses/remove.html", {
         "question": question, "course": lesson.course, "lesson": lesson})
+
+
+@teacher_page
+def preview(request, pk):
+    lesson = owned_lesson(request, pk, editable=request.method == "POST")
+    if request.method == "POST":
+        try:
+            publish_lesson(request.user, pk)
+        except ValidationError as exc:
+            messages.error(request, " ".join(exc.messages))
+        else:
+            # Publish only this lesson. Sibling drafts remain private.
+            Course.objects.filter(pk=lesson.course_id).update(published=True)
+            messages.success(request, "Published. Learners can now open this lesson.")
+            return redirect("studio:course", lesson.course_id)
+    return render(request, "courses/preview.html", {
+        "course": lesson.course, "lesson": lesson,
+        "questions": lesson.questions.order_by("pk").prefetch_related("choices")})

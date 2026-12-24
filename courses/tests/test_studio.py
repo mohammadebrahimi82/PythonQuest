@@ -86,3 +86,39 @@ class Studio(TestCase):
         self.assertContains(self.client.get(edit + "remove/"), "Confirm removal")
         self.client.post(edit + "remove/")
         self.assertFalse(self.lesson.questions.exists())
+
+    def test_teacher_form_to_learner_xp(self):
+        self.client.post("/studio/new/", {"title": "Live course"})
+        course = Course.objects.get()
+        self.client.post(f"/studio/{course.pk}/lessons/new/", {
+            "title": "Functions", "difficulty": 2, "position": 1, "content": "## Length"})
+        lesson = course.lessons.get()
+        sibling = course.lessons.create(position=2, title="Private", content="Draft")
+        path = f"/studio/lessons/{lesson.pk}/"
+        preview = path + "preview/"
+        self.assertContains(self.client.post(preview), "needs a title")
+        course.refresh_from_db()
+        self.assertFalse(course.published)
+        self.client.post(path + "quiz/new/", self.question)
+        q = lesson.questions.get()
+        self.assertContains(self.client.get(preview), "Approve and publish")
+        self.assertNotContains(self.client.get(preview), "Only one item.")
+        self.assertNotContains(self.client.get("/"), "Functions")
+        self.assertContains(self.client.post(preview, follow=True), "Published.")
+        for action in ["edit/", "quiz/new/", f"quiz/{q.pk}/remove/", "preview/"]:
+            self.assertEqual(self.client.post(path + action).status_code, 403)
+        self.client.force_login(self.learner)
+        self.assertContains(self.client.get("/"), "Functions")
+        self.assertEqual(self.client.get(f"/lessons/{sibling.pk}/").status_code, 404)
+        answer = {str(q.pk): q.choices.get(correct=True).pk}
+        for xp in [10, 0]:
+            result = self.client.post(f"/lessons/{lesson.pk}/", answer, follow=True)
+            self.assertContains(result, f"Score 1/1 · +{xp} XP")
+
+    def test_other_teacher_cannot_preview_or_publish(self):
+        self.make_lesson()
+        call_command("create_teacher", "other", stdout=StringIO())
+        self.client.force_login(User.objects.get(username="other"))
+        for action in ["edit/", "quiz/", "preview/"]:
+            self.assertEqual(self.client.get(self.url + action).status_code, 404)
+            self.assertEqual(self.client.post(self.url + action).status_code, 404)

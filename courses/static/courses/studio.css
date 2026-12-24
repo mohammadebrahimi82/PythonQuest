@@ -32,3 +32,7 @@ textarea{resize:vertical}
 input[type=radio]{width:auto}
 .errorlist,.danger{color:#ad2140}
 @media(max-width:740px){aside{position:static;width:100%;padding:8px 14px;gap:0}aside form,nav{display:flex;margin:0;padding:0;align-items:center}main{margin:0;padding:22px 16px}section{padding:18px}}
+pre{overflow:auto;padding:16px;border-radius:10px;background:#f8f8f8}
+fieldset{border:1px solid #d9def0;border-radius:12px;padding:16px;margin:22px 0;min-width:0}
+fieldset label{font-weight:400}
+.error[role=status]{color:#9a2341;background:#ffedf1}

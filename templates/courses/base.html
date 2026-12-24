@@ -10,5 +10,5 @@
 <form action="{% url 'logout' %}" method="post">{% csrf_token %}<span>{{ user.username }}</span> <button class="link">Sign out</button></form>
 </aside><main>
 <div class="crumb"><a href="{% url 'studio:index' %}">Teacher studio</a>{% if course.pk %} / <a href="{% url 'studio:course' course.pk %}">{{ course.title }}</a>{% endif %}</div>
-{% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
+{% for message in messages %}<p role="status" class="{{ message.tags }}">{{ message }}</p>{% endfor %}
 {% block body %}{% endblock %}</main></body></html>

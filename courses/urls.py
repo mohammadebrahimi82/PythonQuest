@@ -13,4 +13,5 @@ urlpatterns = [
     path("lessons/<int:pk>/quiz/new/", views.question_form, name="new_question"),
     path("lessons/<int:pk>/quiz/<int:question_id>/", views.question_form, name="edit_question"),
     path("lessons/<int:pk>/quiz/<int:question_id>/remove/", views.remove_question, name="remove"),
+    path("lessons/<int:pk>/preview/", views.preview, name="preview"),
 ]
