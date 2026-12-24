@@ -1,3 +1,7 @@
+from django.contrib.auth.decorators import login_required, permission_required
+from django.views.decorators.http import require_POST
+from django.core.exceptions import PermissionDenied
+from ai_core.questions import DraftError, draft_question
 from django.core.exceptions import ValidationError
 from .services import publish_lesson
 from django.contrib import messages
@@ -102,3 +106,25 @@ def preview(request, pk):
     return render(request, "courses/preview.html", {
         "course": lesson.course, "lesson": lesson,
         "questions": lesson.questions.order_by("pk").prefetch_related("choices")})
+
+
+@login_required
+@permission_required("courses.change_lesson", raise_exception=True)
+@require_POST
+def suggest(request, pk):
+    # A generation request never writes or holds a database lock while waiting.
+    lesson = get_object_or_404(Lesson, pk=pk, course__teacher=request.user)
+    if lesson.published:
+        raise PermissionDenied
+    focus = request.POST.get("focus", "").strip()[:400]
+    try:
+        initial = draft_question(lesson, focus)
+    except DraftError as exc:
+        messages.error(request, str(exc))
+        return render(request, "courses/quiz.html", {
+            "course": lesson.course, "lesson": lesson, "focus": focus})
+    form = QuestionForm(question=Question(lesson=lesson))
+    form.initial.update(initial)
+    return render(request, "courses/form.html", {
+        "form": form, "course": lesson.course, "lesson": lesson, "kind": "question",
+        "heading": "Review AI question", "suggested": True})

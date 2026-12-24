@@ -69,3 +69,19 @@ print(price * 2)
 5. Publication locks the lesson and its questions to preserve existing quiz history. Review before approving. The course can still be renamed and additional lessons can be added.
 
 This milestone covers manual authoring. AI drafting, tutor generation and published lesson revisions are outside this change. No new migrations are needed.
+
+## Generate one quiz question with AI
+
+This optional backend uses an HTTPS, OpenAI-compatible Chat Completions endpoint with Bearer authentication. In the same directory as compose.yaml, create a private .env file with the following three entries. Replace the example values with the exact endpoint, model ID and key from your provider. Never commit the file or share the key.
+
+```dotenv
+AI_CHAT_URL=https://provider.example/v1/chat/completions
+AI_MODEL=your-model-id
+AI_API_KEY=your-local-key
+```
+
+Run `docker compose up -d --build` after updating the branch. After changing only environment variables, use `docker compose up -d --force-recreate web`. The key is only used by the web backend. Manual quiz editing works without any AI settings.
+
+In Teacher studio, open a draft lesson and choose **Edit quiz**. Enter a focus such as “Ask about the final value of x” and click **Generate question**. Check the four choices, key and explanation before saving. Each request can incur provider charges. The provider receives your instruction, lesson title, difficulty and up to 8,000 characters of lesson text. Keep sensitive information out of those fields.
+
+Use **Preview & publish** and then **Approve and publish**. After publication, click **Open in learner view** or refresh the learner's lesson list. The server only lists lessons when both course and lesson are published. Drafts stay private.

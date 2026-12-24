@@ -1,8 +1,9 @@
 {% extends 'courses/base.html' %}
 {% block body %}
 <h1>{{ heading }}</h1>
-<section><form method="post">{% csrf_token %}{{ form.as_p }}
+{% if suggested %}<p>AI draft · Check the answer and explanation. Edit any field before saving. Nothing has been saved yet.</p>{% endif %}
+<section><form method="post"{% if suggested %} action="{% url 'studio:new_question' lesson.pk %}"{% endif %}>{% csrf_token %}{{ form.as_p }}
 <div class="row"><button>Save {{ kind|default:"course" }}</button>
-{% if course.pk %}<a href="{% url 'studio:course' course.pk %}">Back to course</a>{% else %}<a href="{% url 'studio:index' %}">Cancel</a>{% endif %}</div>
+{% if suggested %}<a href="{% url 'studio:quiz' lesson.pk %}">Discard draft</a>{% elif course.pk %}<a href="{% url 'studio:course' course.pk %}">Back to course</a>{% else %}<a href="{% url 'studio:index' %}">Cancel</a>{% endif %}</div>
 </form></section>
 {% endblock %}

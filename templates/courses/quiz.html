@@ -1,6 +1,15 @@
 {% extends 'courses/base.html' %}
 {% block body %}
 <header><h1>{{ lesson.title }} · Quiz</h1><a class="btn" href="{% url 'studio:new_question' lesson.pk %}">+ New question</a></header>
+<section>
+<h2>Ask AI for a question</h2>
+<form method="post" action="{% url 'studio:suggest' lesson.pk %}" onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='Generating…'">
+{% csrf_token %}
+<label for="focus">What should it test? (optional)</label>
+<input id="focus" name="focus" maxlength="400" value="{{ focus }}" placeholder="Ask learners to predict the output of a loop">
+<p class="helptext">Sends the lesson title, difficulty, first 8,000 characters and your instructions to the configured AI provider. Review the result before saving.</p>
+<button>Generate question</button>
+</form></section>
 {% for q in lesson.questions.all %}
 <section>
 <h2>{{ forloop.counter }}. {{ q.prompt }}</h2>
