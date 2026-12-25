@@ -37,7 +37,7 @@ Local development only. Debug mode, a local database password and a per-process 
 
 Working base — Django login/logout, seed command, publish validation service, lesson list, quiz submission, saved attempts, completion, one-time XP, fallback explanation service and contract tests.
 
-Still to build — registration, role management, full AI lesson drafts, learner progress views, levels, streaks and badges. The sample pages are deliberately small. No API keys or paid calls are needed. This foundation does not mark any full user story complete.
+Still to build — registration, role management, learner progress views, levels, streaks and badges. The sample pages are deliberately small. No API keys or paid calls are needed. This foundation does not mark any full user story complete.
 
 ## Try manual authoring (US-07)
 
@@ -103,3 +103,11 @@ Use the same .env and Compose directory as US-07. Run `docker compose up -d --bu
 5. Use the existing GapGPT configuration for live responses. An unavailable provider yields a labeled local tip. Messages, recent context and relevant learning content go to the provider. Avoid secrets. Quota is 12 requests per learner per minute.
 
 The programming-only scope is enforced through instructions and a structured scope decision from the model. It can misclassify topics. Review AI responses before relying on them.
+
+## AI course and lesson drafts (US-07)
+
+Use the same GapGPT settings as question generation. Open Teacher studio and choose **Generate course with AI**. Describe your goal, set the level and language and request 1–6 lessons with 1–5 questions each. Edit the outline before generating the lessons. Open each question to check the answer key and explanation. Select **Save course as draft**. Preview and publish lessons individually.
+
+For an existing course, **Generate lesson with AI** appends a single draft after the last lesson. Other lessons stay unchanged. The provider receives the brief and course title or outline, without learner records. A course uses one request for the outline and one per lesson. A single lesson uses one request. Retries may incur additional charges.
+
+Keep the tab open until saving. If a lesson fails, retry from that lesson in the same tab. Unsaved edits disappear on reload. Check code examples, outputs and factual correctness before publishing.

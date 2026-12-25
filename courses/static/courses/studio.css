@@ -36,3 +36,14 @@ pre{overflow:auto;padding:16px;border-radius:10px;background:#f8f8f8}
 fieldset{border:1px solid #d9def0;border-radius:12px;padding:16px;margin:22px 0;min-width:0}
 fieldset label{font-weight:400}
 .error[role=status]{color:#9a2341;background:#ffedf1}
+#builder .settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr));gap:12px;margin-top:14px}
+#builder select,#builder input,#builder textarea{font-weight:400;margin:5px 0 12px}
+#builder textarea{font-family:inherit}
+#builder button:disabled{opacity:.55;cursor:wait}
+#builder #notice{margin:0 0 20px;padding:12px 15px}
+#builder .error{background:#fee5e8;color:#922039}
+#builder details{padding:12px 0;border-top:1px solid #dddff2}
+#builder summary{cursor:pointer;font-weight:650;color:#4439b6;padding:10px 0}
+#builder details label{font-size:15px}
+#builder :disabled{color:#525a73}
+#builder button:disabled{color:white}

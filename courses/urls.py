@@ -1,8 +1,10 @@
 from django.urls import path
-from . import views
+from . import generation, views
 
 app_name = "studio"
 urlpatterns = [
+    path("generate/", generation.generate, name="generate_course"),
+    path("<int:pk>/generate/", generation.generate, name="generate_lesson"),
     path("", views.index, name="index"),
     path("new/", views.course_form, name="create"),
     path("<int:pk>/", views.course_detail, name="course"),

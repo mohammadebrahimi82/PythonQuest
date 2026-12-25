@@ -1,6 +1,6 @@
 {% extends "courses/base.html" %}
 {% block body %}
-<header><h1>My courses</h1><a class="btn" href="{% url 'studio:create' %}">+ New course</a></header>
+<header><h1>My courses</h1><a class="btn" href="{% url 'studio:generate_course' %}">Generate course with AI</a><a class="btn" href="{% url 'studio:create' %}">+ New course</a></header>
 <div class="grid">{% for course in courses %}
 <a class="card" href="{% url 'studio:course' course.pk %}">
 <div class="cover"><code>&gt;&gt;&gt; {{ forloop.counter|stringformat:"02d" }}</code>{% include 'courses/status.html' with item=course %}</div>
