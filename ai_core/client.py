@@ -71,10 +71,10 @@ def request_provider(body=None, token=None):
         connection.close()
 
 
-def complete(messages):
+def complete(messages, *, max_tokens=800):
     token = os.getenv("AI_API_KEY", "").strip()
     model = os.getenv("AI_MODEL", "").strip()
     if not (model and token):
         raise DraftError("AI is not configured. Set AI_MODEL and AI_API_KEY in .env.")
-    body = json.dumps({"model": model, "messages": messages, "max_tokens": 800})
+    body = json.dumps({"model": model, "messages": messages, "max_tokens": max_tokens})
     return request_provider(body, token)

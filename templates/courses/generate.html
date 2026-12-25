@@ -1,0 +1,36 @@
+{% extends "courses/base.html" %}
+{% load static %}
+{% block body %}
+<div id="builder" data-single="{{ course.pk|default:'' }}">
+<header><h1>Generate {% if course %}lesson{% else %}course{% endif %} with AI</h1><small>Private draft</small></header>
+<form id="brief">{% csrf_token %}
+<section>
+<label for="topic">What would you like to teach?</label>
+<textarea id="topic" dir="auto" required maxlength="800" rows="3" placeholder="{% if course %}Show how Python loops work using a shopping list.{% else %}Teach Python basics through a series of short projects for first-year students.{% endif %}"></textarea>
+<div class="settings">
+<label>Level<select id="level"><option value="1">Beginner</option><option value="2">Intermediate</option><option value="3">Advanced</option></select></label>
+<label>Language<select id="language"><option>English</option><option value="Persian">فارسی</option></select></label>
+{% if not course %}<label>Lessons<input type="number" id="count" required min="1" max="6" value="3"></label>{% endif %}
+<label>Questions per lesson<input type="number" id="amount" required min="1" max="5" value="3"></label>
+</div>
+<p class="helptext">The AI provider receives your instructions, settings and {% if course %}course title. Generating a lesson uses one request.{% else %}outline. Generation uses one request for the outline and one per lesson.{% endif %} Charges may apply. Keep private information out.</p>
+<button id="generate">{% if course %}Generate lesson{% else %}Generate outline{% endif %}</button>
+</section></form>
+<form id="plan" hidden><section>
+<h2>Review your outline</h2>
+<p>Adjust the title and lesson sequence before generating the content.</p>
+<div id="topics"></div>
+<button id="write">Generate lessons</button>
+</section></form>
+<div id="notice" role="status" hidden></div>
+<form id="review" hidden>
+<h2>Review the draft</h2>
+<p>Edit the Markdown, check each example and verify the selected answers. Save privately to preview and publish individual lessons.</p>
+<div id="drafts"></div>
+<button id="save" disabled>Save {% if course %}lesson{% else %}course{% endif %} as draft</button>
+</form>
+<p><a id="cancel" href="{% if course %}{% url 'studio:course' course.pk %}{% else %}{% url 'studio:index' %}{% endif %}">Back without saving</a></p>
+<noscript>Enable JavaScript for AI authoring or use the manual editor.</noscript>
+</div>
+<script defer src="{% static 'courses/generate.js' %}"></script>
+{% endblock %}

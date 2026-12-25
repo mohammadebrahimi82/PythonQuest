@@ -1,7 +1,7 @@
 {% extends 'courses/base.html' %}
 {% block body %}
 <header><h1>{{ course.title }}</h1>{% include 'courses/status.html' with item=course %}<a href="{% url 'studio:rename' course.pk %}">Rename</a></header>
-<div class="row"><h2>Lessons</h2><a class="btn" href="{% url 'studio:new_lesson' course.pk %}">+ New lesson</a></div>
+<div class="row"><h2>Lessons</h2><a class="btn" href="{% url 'studio:generate_lesson' course.pk %}">Generate lesson with AI</a><a class="btn" href="{% url 'studio:new_lesson' course.pk %}">+ New lesson</a></div>
 {% for lesson in course.lessons.all %}
 <section><div class="row"><h2>{{ lesson.position }} · {{ lesson.title }}</h2>{% include 'courses/status.html' with item=lesson %}</div>
 {% with count=lesson.questions.count %}
