@@ -2,7 +2,7 @@
 
 ## System boundary and use cases
 
-One Django app suite, one PostgreSQL schema and a disposable Redis cache for explanations, server-rendered pages. The arrows show dependency direction. AI features are planned. The tutor service currently returns local text.
+One Django app suite, one PostgreSQL schema and a disposable Redis cache for explanations, server-rendered pages. The arrows show dependency direction. AI features are planned. The legacy explain helper provides local text. Chat uses the shared AI client.
 
 ```mermaid
 flowchart TD
@@ -87,3 +87,11 @@ Draft writes and publication lock the lesson row in a transaction. The existing 
 ## AI question draft
 
 A teacher can request a practice question about their own draft lesson. The backend sends bounded lesson context and optional focus to a configured Chat Completions provider. The versioned system prompt lives in ai_core/prompts/question_v1.txt. The returned JSON must include a prompt, four unique nonempty choices, a one-based integer key and an explanation. The teacher verifies factual correctness. No AI output is executed or saved automatically. A manual save rechecks ownership, publication state and form validation. Network calls run outside database transactions with a 20-second connection timeout and a 60-second response socket timeout. Failed requests leave the manual editor available. Tests simulate the HTTP response, malformed keys, duplicate choices, timeouts, unavailable credentials and unauthorized access.
+
+## US-05 learner tutor
+
+Conversation belongs to a learner and optionally references a published lesson, question and submitted attempt. Each Turn stores one user message and one rendered-at-read-time plain source reply. Rows are kept in PostgreSQL until removed. History is filtered by signed-in user. A conversation keeps its original scope even when a client sends replacement IDs. The prompt is versioned in tutor/prompts/tutor_v1.txt.
+
+The AI client receives the current message, bounded excerpts of four previous AI turns and server-selected study context. No account identifiers are needed. The model returns a programming or unrelated scope plus answer text. Only sanitized content is rendered. Invalid responses and provider errors produce labeled local tips. Hints exclude stored solutions. Review verifies question, learner, lesson and submission relationships first. Prior submission reviews never become history in a new hint. Explanation level defaults to lesson difficulty until placement exists and can be overridden by the learner.
+
+For D2 integration, preserve the chat_widget and question_button template includes and pass the current learner's latest Attempt as review. No changes to grading or rewards are required. Run tutor.tests and tests.test_contract. Manual checks should include real provider language quality, topic refusal and requests for spoilers.

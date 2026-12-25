@@ -2,7 +2,7 @@ import os
 
 from django.core.management.base import BaseCommand, CommandError
 
-from ai_core.questions import DraftError, endpoint, request_provider
+from ai_core.client import DraftError, endpoint, request_provider
 
 
 class Command(BaseCommand):

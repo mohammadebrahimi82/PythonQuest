@@ -25,7 +25,7 @@ class SuggestionTests(TestCase):
 
     @patch.dict("os.environ", AI_CHAT_URL="https://provider.example/v1/chat/completions",
                 AI_MODEL="test-model", AI_API_KEY="test-placeholder")
-    @patch("ai_core.questions.HTTPSConnection")
+    @patch("ai_core.client.HTTPSConnection")
     def test_http_contract_review_save_publish(self, connect):
         api = connect.return_value
         response = api.getresponse.return_value
@@ -82,7 +82,7 @@ class SuggestionTests(TestCase):
 
 @patch.dict("os.environ", AI_CHAT_URL="https://api.gapgpt.ir/v1/chat/completions",
             AI_MODEL="gpt-4o-mini", AI_API_KEY="private-placeholder")
-@patch("ai_core.questions.HTTPSConnection")
+@patch("ai_core.client.HTTPSConnection")
 class Diagnostics(SimpleTestCase):
     def test_probe_sends_no_credentials(self, connect):
         api = connect.return_value
