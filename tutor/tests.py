@@ -85,6 +85,22 @@ class TutorTests(TestCase):
             self.assertIn("پایتون" if expected == "scope" else "مثال", turn["html"])
             self.assertNotIn("ignore", turn["html"])
 
+    def test_level_and_history_window(self):
+        chat = self.ask(**self.scope, level="advanced").json()["id"]
+        self.assertEqual(self.context()["level"], "advanced")
+        for i in range(6):
+            self.ask(id=chat, message=str(i))
+        self.assertEqual(len(self.ai.call_args.args[0]), 11)
+
+    def test_learner_controls(self):
+        self.assertContains(self.client.get("/"), "Ask AI")
+        url = f"/lessons/{self.lesson.pk}/"
+        self.assertContains(self.client.get(url), "Ask for a hint")
+        self.assertNotContains(self.client.get(url), "Explain last answer")
+        self.client.post(url, {str(self.question.pk): self.question.choices.first().pk})
+        self.assertContains(self.client.get(url), "Explain last answer")
+        self.assertNotContains(self.client.get(url), self.question.explanation)
+
     def test_limits(self):
         self.assertEqual(self.ask(message="a"*1501).status_code, 400)
         self.count.return_value = [13, True]

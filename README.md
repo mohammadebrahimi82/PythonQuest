@@ -21,7 +21,7 @@ docker compose exec web python manage.py test
 
 Choose Variables and submit 5 twice. Expect +10 then +0 XP. The demo seed has two visible lessons and one draft. D2 must deliver the separate five-lesson Course 1 described in Sprint-1.md.
 
-Use docker compose down to stop services. The named PostgreSQL volume persists. Avoid the -v option because it removes stored progress. Redis entries expire after 15 minutes. The offline tutor service exercises the cache and can run without it after startup. Live AI and leaderboard features remain future work.
+Use docker compose down to stop services. The named PostgreSQL volume persists. Avoid the -v option because it removes stored progress. Redis entries expire after 15 minutes. Chat uses Redis for rate limiting. Leaderboards remain future work.
 
 Local development only. Debug mode, a local database password and a per-process Django secret are configured for the demo. Only the web port is bound to localhost. Set POSTGRES_PASSWORD in a private .env before first startup to override the local default. A web restart may require signing in again.
 
@@ -37,7 +37,7 @@ Local development only. Debug mode, a local database password and a per-process 
 
 Working base — Django login/logout, seed command, publish validation service, lesson list, quiz submission, saved attempts, completion, one-time XP, fallback explanation service and contract tests.
 
-Still to build — registration, role management, AI provider client, AI draft review, tutor UI, learner progress views, levels, streaks and badges. The sample pages are deliberately small. No API keys or paid calls are needed. This foundation does not mark any full user story complete.
+Still to build — registration, role management, full AI lesson drafts, learner progress views, levels, streaks and badges. The sample pages are deliberately small. No API keys or paid calls are needed. This foundation does not mark any full user story complete.
 
 ## Try manual authoring (US-07)
 
@@ -91,3 +91,15 @@ Use **Preview & publish** and then **Approve and publish**. After publication, c
 Run `docker compose exec web python manage.py check_ai` inside the project directory. This prints configuration checks for the team's GapGPT setup and sends an HTTPS HEAD request without an API key or lesson. A response such as 401 or 405 confirms an HTTP response was received, even when the endpoint rejects unauthenticated HEAD requests. It does not verify model access or payment status. For other providers, the GapGPT-specific checks may read False.
 
 Generation allows 20 seconds for connection and 60 seconds per response socket operation. Requests are never retried automatically. Keep .env private.
+
+## US-05 · Try the learner tutor
+
+Use the same .env and Compose directory as US-07. Run `docker compose up -d --build`. The startup command applies tutor/migrations/0001_initial.py. Keep your PostgreSQL volume. Run `docker compose exec web python manage.py test` once the app is up.
+
+1. At http://localhost:8000/ sign in as a learner. Ask AI opens a chat. Type فارسی or English. Switch between beginner, lesson-level and deeper explanations. Use Shift+Enter for newlines.
+2. In Variables, choose Ask for a hint. The server sends the published question and choices without the stored solution. The model is instructed to withhold answers, though it can independently infer them.
+3. Submit a choice. Explain last answer uses the latest saved submission for that learner. Review last quiz includes the score and missed prompts. These controls are separate from fresh hints.
+4. Minimize to keep your current conversation. Close or + New resets to the current page. History reopens your saved chats, including after logout. Closing does not delete chat records.
+5. Use the existing GapGPT configuration for live responses. An unavailable provider yields a labeled local tip. Messages, recent context and relevant learning content go to the provider. Avoid secrets. Quota is 12 requests per learner per minute.
+
+The programming-only scope is enforced through instructions and a structured scope decision from the model. It can misclassify topics. Review AI responses before relying on them.

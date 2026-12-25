@@ -1,0 +1,21 @@
+{% load static %}
+<link href="{% static 'tutor/chat.css' %}" rel="stylesheet">
+<button id="pq-open" type="button" aria-controls="pq-chat" aria-expanded="false">
+<svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path fill="currentColor" d="M10 2L13 9L20 12L13 15L10 22L7 15L0 12L7 9ZM20 0L21 4L24 5L21 6L20 10L19 6L16 5L19 4Z"/></svg>
+Ask AI</button>
+<aside id="pq-chat" hidden aria-label="Python tutor" data-url="{% url 'tutor_chat' %}" data-lesson="{{ lesson.id|default:'' }}" data-title="{{ lesson.title|default:'' }}">
+<div class="pq-head"><strong>Python tutor</strong>
+<button type="button" id="pq-history">History</button><button type="button" id="pq-new">+ New</button>
+<button type="button" id="pq-hide" aria-label="Minimize chat">−</button><button type="button" id="pq-close" aria-label="Close chat">×</button></div>
+<div id="pq-topic"></div>
+<div id="pq-log" role="log" aria-live="polite"></div>
+<div id="pq-status" role="status"></div>
+<label class="pq-level" id="pq-style">Explanation level
+<select id="pq-level"><option value="auto">Match lesson</option><option value="beginner">Beginner</option><option value="advanced">Go deeper</option></select></label>
+<div id="pq-chips"></div>
+<form id="pq-compose">{% csrf_token %}
+<textarea dir="auto" rows="2" required maxlength="1500" aria-label="Message tutor" placeholder="Ask a programming question…"></textarea>
+<button type="submit">Send</button></form>
+<div class="pq-note">Chats are saved. Messages and study context go to the AI provider. Keep private details out.</div>
+</aside>
+<script defer src="{% static 'tutor/chat.js' %}"></script>

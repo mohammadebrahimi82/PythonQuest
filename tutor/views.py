@@ -79,6 +79,8 @@ def chat_api(request):
     except (ValueError, RecursionError):
         return JsonResponse({"error": "Send 1–1,500 characters and valid IDs."}, status=400)
     ctx = context_for(chat)
+    if data.get("level") in ("beginner", "advanced"):
+        ctx["level"] = data["level"]
     try:
         bucket = f"quest:tutor:{request.user.pk}:{int(time.time()) // 60}"
         count, _ = client.pipeline().incr(bucket).expire(bucket, 120).execute()
