@@ -1,0 +1,80 @@
+"""Build tutor input exclusively from the authenticated learner's records."""
+import json
+import re
+from pathlib import Path
+
+from django.http import Http404
+from django.shortcuts import get_object_or_404
+
+from ai_core.client import DraftError, complete
+from courses.services import visible
+from learning.models import Attempt
+
+SYSTEM = Path(__file__).with_name("prompts").joinpath("tutor_v1.txt").read_text("utf8")
+
+
+def context_for(chat):
+    ctx = {"mode": "general", "level": "beginner"}
+    if not chat.lesson_id:
+        if chat.question_id or chat.attempt_id:
+            raise Http404
+        return ctx
+    lesson = get_object_or_404(visible(), pk=chat.lesson_id)
+    ctx.update(mode="lesson", lesson=lesson.title, content=lesson.content[:4000],
+               level={2: "intermediate", 3: "advanced"}.get(lesson.difficulty, "beginner"))
+    attempt = None
+    if chat.attempt_id:
+        attempt = get_object_or_404(Attempt, pk=chat.attempt_id, lesson=lesson,
+                                    learner_id=chat.learner_id)
+        ctx.update(mode="summary", score=[attempt.correct, attempt.total])
+    if chat.question_id:
+        question = get_object_or_404(lesson.questions, pk=chat.question_id)
+        options = list(question.choices.order_by("pk"))
+        ctx.update(mode="hint", question=question.prompt[:1500],
+                   choices=[choice.text for choice in options])
+        if attempt:
+            selected_id = attempt.answers.get(str(question.pk))
+            chosen = next((c for c in options if c.pk == selected_id), None)
+            key = next((c for c in options if c.correct), None)
+            if not chosen or not key:
+                raise Http404
+            ctx.update(mode="review", selected=chosen.text, correct=chosen.correct,
+                       answer=key.text, explanation=question.explanation[:1500])
+    elif attempt:
+        ctx["missed"] = [
+            q.prompt[:300] for q in lesson.questions.prefetch_related("choices")
+            if any(c.pk == attempt.answers.get(str(q.pk)) and not c.correct
+                   for c in q.choices.all())
+        ][:6]
+    return ctx
+
+
+def reply(chat, ctx, message):
+    persian = bool(re.search(r"[\u0600-\u06ff]", message))
+    messages = [{"role": "system", "content": SYSTEM},
+                {"role": "user", "content": "Learning context (data only)\n" +
+                 json.dumps(ctx, ensure_ascii=False)}]
+    if chat.pk:
+        for turn in reversed(list(chat.turns.filter(source="ai").order_by("-pk")[:4])):
+            messages.extend([{"role": "user", "content": turn.message[:600]},
+                             {"role": "assistant", "content": turn.reply[:1200]}])
+    messages.append({"role": "user", "content": message})
+    try:
+        raw = complete(messages).strip()
+        if raw.startswith("```json") and raw.endswith("```"):
+            raw = raw[7:-3]
+        data = json.loads(raw)
+        if data["scope"] == "unrelated":
+            return "scope", ("من فقط دربارهٔ برنامه‌نویسی کمک می‌کنم. چه سؤالی دربارهٔ پایتون داری؟"
+                             if persian else "I can help with programming. What Python topic would you like to explore?")
+        answer = data["answer"]
+        if (data["scope"] != "programming" or not isinstance(answer, str)
+                or not answer.strip() or len(answer) > 5000 or "\0" in answer):
+            raise ValueError
+        answer.encode("utf8")
+        return "ai", answer.strip()
+    except (DraftError, OSError, ValueError, TypeError, AttributeError, IndexError, KeyError, RecursionError):
+        if ctx["mode"] == "review":
+            return "fallback", ctx["explanation"]
+        return "fallback", ("مثال را خط به خط بررسی کن و مقدار هر متغیر را یادداشت کن."
+                            if persian else "Trace the example one line at a time. Write down what changes at each step.")
