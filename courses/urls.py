@@ -1,4 +1,5 @@
 from django.urls import path
+from .question_types import QuestionKind
 from . import generation, views
 
 app_name = "studio"
@@ -12,6 +13,8 @@ urlpatterns = [
     path("<int:course_id>/lessons/new/", views.lesson_form, name="new_lesson"),
     path("lessons/<int:pk>/edit/", views.lesson_form, name="edit_lesson"),
     path("lessons/<int:pk>/quiz/", views.quiz, name="quiz"),
+    path("lessons/<int:pk>/complete/new/", views.blank_form, {"kind": QuestionKind.CODE_COMPLETION}, name="new_completion"),
+    path("lessons/<int:pk>/complete/<int:question_id>/", views.blank_form, {"kind": QuestionKind.CODE_COMPLETION}, name="edit_completion"),
     path("lessons/<int:pk>/blanks/new/", views.blank_form, name="new_blank"),
     path("lessons/<int:pk>/blanks/<int:question_id>/", views.blank_form, name="edit_blank"),
     path("lessons/<int:pk>/quiz/new/", views.question_form, name="new_question"),

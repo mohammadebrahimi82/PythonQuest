@@ -1,6 +1,11 @@
+{% if q.kind == "CODE_COMPLETION" %}
+<div class="typed"><p>Type the missing Python fragments. Match capitalization and internal spaces.</p>
+<div class="blank-line">{% for part in segments %}{{ part }}{% if not forloop.last %}<input type="text" name="{{ q.id }}" aria-label="Code blank {{ forloop.counter }}" required pattern=".*\S.*" maxlength="240" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="{{ forloop.counter }}">{% endif %}{% endfor %}</div></div>
+{% else %}
 <div class="blanks">
 <p>Select a blank, then click or drag an option. You can reuse options.</p>
 <div class="blank-line">{% for part in segments %}{{ part }}{% if not forloop.last %}<button type="button" class="slot" aria-label="Blank {{ forloop.counter }}">{{ forloop.counter }}</button><input type="hidden" name="{{ q.id }}" value="">{% endif %}{% endfor %}</div>
 <div class="bank">{% for option in options %}<button type="button" class="tile" draggable="true">{{ option }}</button>{% endfor %}</div>
 <div class="blank-bar"><span role="status"></span><button type="button" class="clear-slot">Clear selected</button></div>
 </div>
+{% endif %}

@@ -3,11 +3,11 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from .models import Lesson, Question
-from .question_types import QuestionKind, validate_spec
+from .question_types import GAP_KINDS, QuestionKind, validate_spec
 
 
 def visible():
-    unsupported = Question.objects.exclude(kind__in=[QuestionKind.MCQ, QuestionKind.FILL_BLANK]).values("lesson_id")
+    unsupported = Question.objects.exclude(kind__in=[QuestionKind.MCQ, *GAP_KINDS]).values("lesson_id")
     return Lesson.objects.filter(published=True, course__published=True).exclude(pk__in=unsupported)
 
 
@@ -17,8 +17,10 @@ def list_lessons():
 
 def public_question(q):
     result = {"id": q.pk, "prompt": q.prompt}
-    if q.kind == QuestionKind.FILL_BLANK:
-        result.update(kind=q.kind, segments=q.spec["segments"], options=q.spec["options"])
+    if q.kind in GAP_KINDS:
+        result.update(kind=q.kind, segments=q.spec["segments"])
+        if q.kind == QuestionKind.FILL_BLANK:
+            result["options"] = q.spec["options"]
     elif q.kind == QuestionKind.MCQ:
         result["choices"] = list(q.choices.order_by("id").values("id", "text"))
     else:
@@ -43,7 +45,7 @@ def publish_lesson(teacher, lesson_id):
     if not lesson.content.strip() or not lesson.title.strip() or not lesson.questions.exists():
         raise ValidationError("A lesson needs a title, content and quiz.")
     for q in lesson.questions.all():
-        if q.kind == QuestionKind.FILL_BLANK:
+        if q.kind in GAP_KINDS:
             validate_spec(q.kind, q.spec)
             if not q.prompt.strip() or not q.explanation.strip() or q.choices.exists():
                 raise ValidationError("Check the blank instructions, option bank and explanation.")

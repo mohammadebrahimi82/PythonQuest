@@ -62,3 +62,6 @@ def validate_spec(kind, spec):
                  "Each blank needs one or more distinct accepted strings.")
         if options is not None:
             _require(options.issuperset(accepted), "Every accepted option must be in the bank.")
+
+
+GAP_KINDS = (QuestionKind.FILL_BLANK, QuestionKind.CODE_COMPLETION)

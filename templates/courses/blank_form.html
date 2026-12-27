@@ -1,11 +1,17 @@
 {% extends "courses/base.html" %}
 {% load static %}
 {% block body %}
-<h1>Fill in the blanks</h1>
+<h1>{% if kind == "CODE_COMPLETION" %}Complete the code{% else %}Fill in the blanks{% endif %}</h1>
 <section>
 <form method="post">{% csrf_token %}
 {{ form.non_field_errors }}
 {{ form.prompt.as_field_group }}
+{% if kind == "CODE_COMPLETION" %}
+<p>Put <code>[[?]]</code> wherever learners should type. Keep indentation outside the blanks.</p>
+{{ form.template.as_field_group }}
+<p>Enter one answer per line. Separate alternatives with <code> | </code> (including spaces). Capitalization and internal spaces matter.</p>
+{{ form.keys.as_field_group }}
+{% else %}
 <p>Enter one option per line, including any distractors. Click a numbered option to insert its blank at the cursor.</p>
 {{ form.bank.as_field_group }}
 <div id="insert-options" class="row"></div>
@@ -13,8 +19,9 @@
 {{ form.sentence.as_field_group }}
 <h2>Answer preview</h2>
 <pre id="solution" aria-live="polite"></pre>
+{% endif %}
 {{ form.explanation.as_field_group }}
 <div class="row"><button>Save question</button><a href="{% url 'studio:quiz' lesson.pk %}">Back to quiz</a></div>
 </form></section>
-<script defer src="{% static 'courses/blank-editor.js' %}"></script>
+{% if kind == "FILL_BLANK" %}<script defer src="{% static 'courses/blank-editor.js' %}"></script>{% endif %}
 {% endblock %}

@@ -3,7 +3,7 @@ from django.db import transaction
 from django.shortcuts import get_object_or_404
 from courses.services import visible
 from courses.blanks import grade_blanks
-from courses.question_types import QuestionKind
+from courses.question_types import GAP_KINDS, QuestionKind
 from rewards.services import award_completion
 from .models import Attempt, Completion
 
@@ -21,8 +21,8 @@ def submit_quiz(learner, lesson_id, answers):
         raise ValidationError("Answer every question exactly once.")
     score = total = 0
     for q in questions:
-        if q.kind == QuestionKind.FILL_BLANK:
-            marks = grade_blanks(q.spec, answers[q.pk])
+        if q.kind in GAP_KINDS:
+            marks = grade_blanks(q, answers[q.pk])
             score += sum(marks)
             total += len(marks)
             continue

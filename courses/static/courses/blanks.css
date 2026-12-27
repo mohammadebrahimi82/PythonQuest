@@ -1,6 +1,6 @@
 fieldset:has(.blanks){min-width:0}
 .blanks{font:15px/1.55 system-ui;color:#404869}
-.blanks .blank-line{padding:16px;background:#172440;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere;color:#ecedff;font:16px/2.8 monospace}
+.typed .blank-line,.blanks .blank-line{padding:16px;background:#172440;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere;color:#ecedff;font:16px/2.8 monospace}
 .blanks button{font:600 15px/1.25 monospace;padding:7px 12px;max-width:100%;overflow-wrap:anywhere}
 .blanks .slot{min-width:3.2em;margin:0 3px;background:#303d59;color:#d5dafa;border:1px dashed #b2bdd8;vertical-align:middle}
 .blanks .filled{background:#daf7f0;color:#095f55;border-style:solid}
@@ -14,3 +14,4 @@ fieldset:has(.blanks){min-width:0}
 .blanks [role=status]{color:#404869;background:none;font:inherit;padding:0}
 .blank-ghost{position:fixed;pointer-events:none;z-index:100;background:#4338ca;color:white;padding:6px 10px;border-radius:8px}
 .blank-feedback{font-size:15px}
+.typed input{font:inherit;line-height:1.6;width:10ch;max-width:90%;field-sizing:content;min-width:6ch;border:1px solid #b5baf7;border-radius:6px;background:#edf0ff;color:#232362;padding:3px 7px}.typed input:focus{outline:3px solid #73e0cf}.typed{min-width:0;font:15px system-ui}fieldset:has(.typed){min-width:0}

@@ -9,7 +9,7 @@
 <article>{{ lesson.content|lesson_text }}</article>
 {% for q in questions %}
 <fieldset><legend>{{ q.prompt }}</legend>
-{% if q.kind == "FILL_BLANK" %}
+{% if q.kind == "FILL_BLANK" or q.kind == "CODE_COMPLETION" %}
 {% include "courses/blanks.html" with segments=q.spec.segments options=q.spec.options %}
 {% else %}{% for choice in q.choices.all %}
 <label><input type="radio" name="q{{ q.pk }}"> {{ choice.text }}</label>

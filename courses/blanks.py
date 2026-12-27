@@ -69,10 +69,52 @@ class BlankForm(forms.Form):
         self.question.save()
 
 
-def grade_blanks(spec, answer):
+def grade_blanks(question, answer):
     """Answers are ordered lists of exact option labels, never client scores."""
-    validate_spec(QuestionKind.FILL_BLANK, spec)
+    spec = question.spec
+    validate_spec(question.kind, spec)
     if (not isinstance(answer, list) or len(answer) != len(spec["accepted"])
-            or any(not isinstance(v, str) or v not in spec["options"] for v in answer)):
-        raise ValidationError("Select a valid option for each blank.")
+            or any(not isinstance(v, str) or not v.strip() or len(v) > 240 or "\0" in v
+                   or ("options" in spec and v not in spec["options"]) for v in answer)):
+        raise ValidationError("Complete every blank with a valid answer.")
     return [v in allowed for v, allowed in zip(answer, spec["accepted"])]
+
+
+class CompletionForm(forms.Form):
+    prompt = forms.CharField(label="Instructions", max_length=1500)
+    template = forms.CharField(label="Python code", strip=False, max_length=12000,
+        widget=forms.Textarea(attrs={"rows": 7, "spellcheck": "false",
+                                     "placeholder": "[[?]] double(x):\n    return x * [[?]]"}))
+    keys = forms.CharField(label="Answers in order", max_length=6000,
+        widget=forms.Textarea(attrs={"rows": 4, "placeholder": "def\n2 | 1 + 1"}))
+    explanation = forms.CharField(max_length=2000, widget=forms.Textarea(attrs={"rows": 3}))
+
+    def __init__(self, *args, question, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.question = question
+        if question.pk:
+            self.initial.update(prompt=question.prompt, explanation=question.explanation,
+                template="[[?]]".join(question.spec["segments"]),
+                keys="\n".join(" | ".join(row) for row in question.spec["accepted"]))
+
+    def clean(self):
+        data = super().clean()
+        if "template" not in data or "keys" not in data:
+            return data
+        parts = data["template"].replace("\r\n", "\n").split("[[?]]")
+        accepted = [[v.strip() for v in line.split(" | ")] for line in data["keys"].splitlines()]
+        if len(parts) != len(accepted) + 1 or len(accepted) > 20:
+            raise forms.ValidationError("Use 1–20 [[?]] markers and one answer line per marker.")
+        if any(len(v) > 240 for row in accepted for v in row):
+            raise forms.ValidationError("Limit each answer to 240 characters.")
+        data["spec"] = {"segments": parts, "accepted": accepted}
+        try:
+            validate_spec(QuestionKind.CODE_COMPLETION, data["spec"])
+        except ValidationError as exc:
+            raise forms.ValidationError(exc.messages) from exc
+        return data
+
+    def save(self):
+        for field in ("prompt", "explanation", "spec"):
+            setattr(self.question, field, self.cleaned_data[field])
+        self.question.save()

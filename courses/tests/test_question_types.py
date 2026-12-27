@@ -78,8 +78,9 @@ class QuestionTypes(TestCase):
         with self.assertRaises(IntegrityError), transaction.atomic():
             Question.objects.filter(pk=q.pk).update(kind="UNKNOWN")
 
-    def test_new_formats_cannot_reach_old_editor_or_grader(self):
-        q = self.create("CODE_COMPLETION", {"segments": ["", " f():"], "accepted": [["def"]]})
+    def test_draft_only_coding_cannot_reach_old_editor_or_grader(self):
+        q = self.create("CODING", {"starter_code": "", "tests": [
+            {"stdin": "", "stdout": "", "hidden": True}]})
         self.client.force_login(self.teacher)
         page = self.client.get(f"/studio/lessons/{self.lesson.pk}/quiz/{q.pk}/")
         self.assertEqual(page.status_code, 404)
