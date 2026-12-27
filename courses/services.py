@@ -2,11 +2,13 @@
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.shortcuts import get_object_or_404
-from .models import Lesson
+from .models import Lesson, Question
+from .question_types import QuestionKind
 
 
 def visible():
-    return Lesson.objects.filter(published=True, course__published=True)
+    unsupported = Question.objects.exclude(kind=QuestionKind.MCQ).values("lesson_id")
+    return Lesson.objects.filter(published=True, course__published=True).exclude(pk__in=unsupported)
 
 
 def list_lessons():
@@ -34,6 +36,8 @@ def publish_lesson(teacher, lesson_id):
     if not lesson.content.strip() or not lesson.title.strip() or not lesson.questions.exists():
         raise ValidationError("A lesson needs a title, content and quiz.")
     for q in lesson.questions.all():
+        if q.kind != QuestionKind.MCQ:
+            raise ValidationError("This quiz contains a draft-only question format.")
         choices = list(q.choices.all())
         labels = {c.text.strip().casefold() for c in choices}
         if (not q.prompt.strip() or not q.explanation.strip() or len(choices) < 2

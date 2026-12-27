@@ -11,6 +11,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from .authoring import owned_course, owned_lesson, teacher_page
 from .forms import CourseForm, LessonForm, QuestionForm
 from .models import Course, Lesson, Question
+from .question_types import QuestionKind
 
 
 @teacher_page
@@ -66,7 +67,7 @@ def quiz(request, pk):
 @teacher_page
 def question_form(request, pk, question_id=None):
     lesson = owned_lesson(request, pk)
-    question = (get_object_or_404(lesson.questions, pk=question_id) if question_id
+    question = (get_object_or_404(lesson.questions, pk=question_id, kind=QuestionKind.MCQ) if question_id
                 else Question(lesson=lesson))
     form = QuestionForm(request.POST if request.method == "POST" else None, question=question)
     if request.method == "POST" and form.is_valid():
