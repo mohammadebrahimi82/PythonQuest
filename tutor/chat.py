@@ -8,9 +8,17 @@ from django.shortcuts import get_object_or_404
 
 from ai_core.client import DraftError, complete
 from courses.services import visible
+from courses.blanks import grade_blanks
+from courses.question_types import QuestionKind
 from learning.models import Attempt
 
 SYSTEM = Path(__file__).with_name("prompts").joinpath("tutor_v1.txt").read_text("utf8")
+
+
+def _missed(question, selected):
+    if question.kind == QuestionKind.FILL_BLANK:
+        return not all(grade_blanks(question.spec, selected))
+    return any(c.pk == selected and not c.correct for c in question.choices.all())
 
 
 def context_for(chat):
@@ -29,6 +37,17 @@ def context_for(chat):
         ctx.update(mode="summary", score=[attempt.correct, attempt.total])
     if chat.question_id:
         question = get_object_or_404(lesson.questions, pk=chat.question_id)
+        if question.kind == QuestionKind.FILL_BLANK:
+            parts = question.spec["segments"]
+            ctx.update(mode="hint", question=question.prompt[:1500],
+                       template=" ___ ".join(parts)[:2500], choices=question.spec["options"])
+            if attempt:
+                selected = attempt.answers.get(str(question.pk))
+                marks = grade_blanks(question.spec, selected)
+                ctx.update(mode="review", selected=selected, correct=all(marks),
+                           blank_results=marks, answer=question.spec["accepted"],
+                           explanation=question.explanation[:1500])
+            return ctx
         options = list(question.choices.order_by("pk"))
         ctx.update(mode="hint", question=question.prompt[:1500],
                    choices=[choice.text for choice in options])
@@ -43,8 +62,7 @@ def context_for(chat):
     elif attempt:
         ctx["missed"] = [
             q.prompt[:300] for q in lesson.questions.prefetch_related("choices")
-            if any(c.pk == attempt.answers.get(str(q.pk)) and not c.correct
-                   for c in q.choices.all())
+            if _missed(q, attempt.answers.get(str(q.pk)))
         ][:6]
     return ctx
 

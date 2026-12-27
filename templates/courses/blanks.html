@@ -1,0 +1,6 @@
+<div class="blanks">
+<p>Select a blank, then click or drag an option. You can reuse options.</p>
+<div class="blank-line">{% for part in segments %}{{ part }}{% if not forloop.last %}<button type="button" class="slot" aria-label="Blank {{ forloop.counter }}">{{ forloop.counter }}</button><input type="hidden" name="{{ q.id }}" value="">{% endif %}{% endfor %}</div>
+<div class="bank">{% for option in options %}<button type="button" class="tile" draggable="true">{{ option }}</button>{% endfor %}</div>
+<div class="blank-bar"><span role="status"></span><button type="button" class="clear-slot">Clear selected</button></div>
+</div>

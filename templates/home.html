@@ -1,15 +1,20 @@
 {% extends "base.html" %}
-{% load lesson_text %}
+{% load lesson_text static %}
 {% block content %}
+<link rel="stylesheet" href="{% static 'courses/blanks.css' %}">
+<script defer src="{% static 'courses/blanks.js' %}"></script>
 {% if lesson %}
 <a href="/">All lessons</a>
 <h1>{{ lesson.title }}</h1><article>{{ lesson.content|lesson_text }}</article>
-{% if result %}<p role="status">Score {{ result.correct }}/{{ result.total }} · +{{ result.xp_added }} XP</p>{% endif %}
+{% if result %}<p role="status">Score {{ result.correct }}/{{ result.total }} · +{{ result.xp_added }} XP · {{ result.percent }}%</p>{% endif %}
 {% if review %}<button type="button" class="pq-context" data-mode="summary" data-attempt="{{ review.pk }}">Review last quiz · {{ review.correct }}/{{ review.total }}</button>{% endif %}
 <form method="post">{% csrf_token %}
 {% for q in lesson.questions %}<fieldset><legend>{{ q.prompt }}</legend>
 {% include "tutor/question_button.html" with question=q %}
-{% for c in q.choices %}<label><input type="radio" name="{{ q.id }}" value="{{ c.id }}" required> {{ c.text }}</label>{% endfor %}
+{% if q.kind == "FILL_BLANK" %}
+{% if q.feedback %}<p>Previous attempt</p><ol class="blank-feedback">{% for answer,ok in q.feedback %}<li>{{ answer }} · {% if ok %}Correct{% else %}Try again{% endif %}</li>{% endfor %}</ol>{% endif %}
+{% include "courses/blanks.html" with segments=q.segments options=q.options %}
+{% else %}{% for c in q.choices %}<label><input type="radio" name="{{ q.id }}" value="{{ c.id }}" required> {{ c.text }}</label>{% endfor %}{% endif %}
 </fieldset>{% endfor %}<button>Submit quiz</button></form>
 {% else %}
 <h1>Published lessons</h1>

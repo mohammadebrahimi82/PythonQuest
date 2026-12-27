@@ -2,29 +2,39 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from courses.services import visible
+from courses.blanks import grade_blanks
+from courses.question_types import QuestionKind
 from rewards.services import award_completion
 from .models import Attempt, Completion
 
 
 @transaction.atomic
 def submit_quiz(learner, lesson_id, answers):
-    """answers is a dict of integer question IDs to integer choice IDs."""
+    """Map question IDs to choice IDs or ordered lists of option text."""
     if not learner.is_authenticated or not learner.is_active:
         raise PermissionDenied
     lesson = get_object_or_404(visible(), pk=lesson_id)
     questions = list(lesson.questions.all())
     if (not isinstance(answers, dict) or not questions
-            or any(type(k) is not int or type(v) is not int for k, v in answers.items())
+            or any(type(k) is not int for k in answers)
             or set(answers) != {q.pk for q in questions}):
         raise ValidationError("Answer every question exactly once.")
-    score = 0
+    score = total = 0
     for q in questions:
+        if q.kind == QuestionKind.FILL_BLANK:
+            marks = grade_blanks(q.spec, answers[q.pk])
+            score += sum(marks)
+            total += len(marks)
+            continue
+        if q.kind != QuestionKind.MCQ or type(answers[q.pk]) is not int:
+            raise ValidationError("Invalid answer type.")
+        total += 1
         choice = q.choices.filter(pk=answers[q.pk]).first()
         if choice is None or q.choices.filter(correct=True).count() != 1:
             raise ValidationError("Invalid choice or answer key.")
         score += int(choice.correct)
     attempt = Attempt.objects.create(learner=learner, lesson=lesson, correct=score,
-                                     total=len(questions), answers=answers)
+                                     total=total, answers=answers)
     completion, _ = Completion.objects.get_or_create(learner=learner, lesson=lesson)
-    return {"attempt_id": attempt.pk, "correct": score, "total": len(questions),
+    return {"attempt_id": attempt.pk, "correct": score, "total": total,
             "xp_added": award_completion(completion)}

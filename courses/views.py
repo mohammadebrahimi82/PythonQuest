@@ -9,6 +9,7 @@ from django.db.models import Count
 from django.shortcuts import get_object_or_404, redirect, render
 
 from .authoring import owned_course, owned_lesson, teacher_page
+from .blanks import BlankForm
 from .forms import CourseForm, LessonForm, QuestionForm
 from .models import Course, Lesson, Question
 from .question_types import QuestionKind
@@ -129,3 +130,17 @@ def suggest(request, pk):
     return render(request, "courses/form.html", {
         "form": form, "course": lesson.course, "lesson": lesson, "kind": "question",
         "heading": "Review AI question", "suggested": True})
+
+
+@teacher_page
+def blank_form(request, pk, question_id=None):
+    lesson = owned_lesson(request, pk)
+    question = (get_object_or_404(lesson.questions, pk=question_id, kind=QuestionKind.FILL_BLANK)
+                if question_id else Question(lesson=lesson, kind=QuestionKind.FILL_BLANK))
+    form = BlankForm(request.POST if request.method == "POST" else None, question=question)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Fill-in-the-blank question saved.")
+        return redirect("studio:quiz", pk)
+    return render(request, "courses/blank_form.html", {
+        "form": form, "lesson": lesson, "course": lesson.course})

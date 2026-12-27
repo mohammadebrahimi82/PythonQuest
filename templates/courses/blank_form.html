@@ -1,0 +1,20 @@
+{% extends "courses/base.html" %}
+{% load static %}
+{% block body %}
+<h1>Fill in the blanks</h1>
+<section>
+<form method="post">{% csrf_token %}
+{{ form.non_field_errors }}
+{{ form.prompt.as_field_group }}
+<p>Enter one option per line, including any distractors. Click a numbered option to insert its blank at the cursor.</p>
+{{ form.bank.as_field_group }}
+<div id="insert-options" class="row"></div>
+<p>Use <code>[[1]]</code> for option 1 or <code>[[1,2]]</code> to accept either answer. You can repeat numbers. Reordering options changes the keys.</p>
+{{ form.sentence.as_field_group }}
+<h2>Answer preview</h2>
+<pre id="solution" aria-live="polite"></pre>
+{{ form.explanation.as_field_group }}
+<div class="row"><button>Save question</button><a href="{% url 'studio:quiz' lesson.pk %}">Back to quiz</a></div>
+</form></section>
+<script defer src="{% static 'courses/blank-editor.js' %}"></script>
+{% endblock %}

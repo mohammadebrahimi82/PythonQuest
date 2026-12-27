@@ -1,0 +1,16 @@
+fieldset:has(.blanks){min-width:0}
+.blanks{font:15px/1.55 system-ui;color:#404869}
+.blanks .blank-line{padding:16px;background:#172440;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere;color:#ecedff;font:16px/2.8 monospace}
+.blanks button{font:600 15px/1.25 monospace;padding:7px 12px;max-width:100%;overflow-wrap:anywhere}
+.blanks .slot{min-width:3.2em;margin:0 3px;background:#303d59;color:#d5dafa;border:1px dashed #b2bdd8;vertical-align:middle}
+.blanks .filled{background:#daf7f0;color:#095f55;border-style:solid}
+.blanks .slot.active{outline:2px solid #c1b8ff;outline-offset:2px}
+.blanks .slot.over{background:#6f51ed;color:white}
+.blanks .bank,.blank-bar{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 6px;align-items:center}
+.blanks .tile{background:#edeaff;color:#3f359e;border:1px solid #c6c1fa;cursor:grab;touch-action:none}
+.blanks .tile:hover{background:#dbd6ff}
+.blanks .clear-slot{font:inherit;color:#5246ce;background:transparent;text-decoration:underline;padding:3px}
+.blank-bar{justify-content:space-between}
+.blanks [role=status]{color:#404869;background:none;font:inherit;padding:0}
+.blank-ghost{position:fixed;pointer-events:none;z-index:100;background:#4338ca;color:white;padding:6px 10px;border-radius:8px}
+.blank-feedback{font-size:15px}

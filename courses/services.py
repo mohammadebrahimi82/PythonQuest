@@ -3,11 +3,11 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from .models import Lesson, Question
-from .question_types import QuestionKind
+from .question_types import QuestionKind, validate_spec
 
 
 def visible():
-    unsupported = Question.objects.exclude(kind=QuestionKind.MCQ).values("lesson_id")
+    unsupported = Question.objects.exclude(kind__in=[QuestionKind.MCQ, QuestionKind.FILL_BLANK]).values("lesson_id")
     return Lesson.objects.filter(published=True, course__published=True).exclude(pk__in=unsupported)
 
 
@@ -15,16 +15,23 @@ def list_lessons():
     return list(visible().values("id", "course_id", "title", "position"))
 
 
+def public_question(q):
+    result = {"id": q.pk, "prompt": q.prompt}
+    if q.kind == QuestionKind.FILL_BLANK:
+        result.update(kind=q.kind, segments=q.spec["segments"], options=q.spec["options"])
+    elif q.kind == QuestionKind.MCQ:
+        result["choices"] = list(q.choices.order_by("id").values("id", "text"))
+    else:
+        raise ValidationError("Unsupported question format.")
+    return result
+
+
 def get_lesson(lesson_id):
     lesson = get_object_or_404(visible(), pk=lesson_id)
     return {
         "id": lesson.pk, "course_id": lesson.course_id, "title": lesson.title,
         "content": lesson.content, "difficulty": lesson.difficulty,
-        "questions": [
-            {"id": q.pk, "prompt": q.prompt,
-             "choices": list(q.choices.order_by("id").values("id", "text"))}
-            for q in lesson.questions.order_by("id")
-        ],
+        "questions": [public_question(q) for q in lesson.questions.order_by("id")],
     }
 
 
@@ -36,6 +43,11 @@ def publish_lesson(teacher, lesson_id):
     if not lesson.content.strip() or not lesson.title.strip() or not lesson.questions.exists():
         raise ValidationError("A lesson needs a title, content and quiz.")
     for q in lesson.questions.all():
+        if q.kind == QuestionKind.FILL_BLANK:
+            validate_spec(q.kind, q.spec)
+            if not q.prompt.strip() or not q.explanation.strip() or q.choices.exists():
+                raise ValidationError("Check the blank instructions, option bank and explanation.")
+            continue
         if q.kind != QuestionKind.MCQ:
             raise ValidationError("This quiz contains a draft-only question format.")
         choices = list(q.choices.all())

@@ -1,15 +1,19 @@
 {% extends 'courses/base.html' %}
-{% load lesson_text %}
+{% load lesson_text static %}
 {% block body %}
+<link rel="stylesheet" href="{% static 'courses/blanks.css' %}">
+<script defer src="{% static 'courses/blanks.js' %}"></script>
 <header><h1>Lesson preview</h1>{% include 'courses/status.html' with item=lesson %}</header>
 <section>
 <h2>{{ lesson.title }}</h2>
 <article>{{ lesson.content|lesson_text }}</article>
 {% for q in questions %}
 <fieldset><legend>{{ q.prompt }}</legend>
-{% for choice in q.choices.all %}
+{% if q.kind == "FILL_BLANK" %}
+{% include "courses/blanks.html" with segments=q.spec.segments options=q.spec.options %}
+{% else %}{% for choice in q.choices.all %}
 <label><input type="radio" name="q{{ q.pk }}"> {{ choice.text }}</label>
-{% endfor %}</fieldset>
+{% endfor %}{% endif %}</fieldset>
 {% empty %}<p>This draft is hidden from learners. Add at least one quiz question before publishing.</p><a class="btn" href="{% url 'studio:quiz' lesson.pk %}">Add a quiz question</a>{% endfor %}
 </section>
 {% if not lesson.published %}
