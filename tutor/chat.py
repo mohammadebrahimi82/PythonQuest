@@ -16,6 +16,8 @@ SYSTEM = Path(__file__).with_name("prompts").joinpath("tutor_v1.txt").read_text(
 
 
 def _missed(question, selected):
+    if question.kind == QuestionKind.CODING:
+        return selected["passed"] != selected["total"]
     if question.kind in GAP_KINDS:
         return not all(grade_blanks(question, selected))
     return any(c.pk == selected and not c.correct for c in question.choices.all())
@@ -37,6 +39,15 @@ def context_for(chat):
         ctx.update(mode="summary", score=[attempt.correct, attempt.total])
     if chat.question_id:
         question = get_object_or_404(lesson.questions, pk=chat.question_id)
+        if question.kind == QuestionKind.CODING:
+            ctx.update(mode="hint", question=question.prompt[:1500],
+                       starter=question.spec["starter_code"][:2000])
+            if attempt:
+                program = attempt.answers[str(question.pk)]
+                ctx.update(mode="review", selected=program["source"][:4000],
+                           correct=not _missed(question, program), passed=program["passed"],
+                           total=program["total"], explanation=question.explanation[:1500])
+            return ctx
         if question.kind in GAP_KINDS:
             parts = question.spec["segments"]
             ctx.update(mode="hint", question=question.prompt[:1500],

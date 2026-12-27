@@ -5,12 +5,13 @@ from courses.services import visible
 from courses.blanks import grade_blanks
 from courses.question_types import GAP_KINDS, QuestionKind
 from rewards.services import award_completion
+from .runner import grade_program
 from .models import Attempt, Completion
 
 
 @transaction.atomic
 def submit_quiz(learner, lesson_id, answers):
-    """Map question IDs to choice IDs or ordered lists of option text."""
+    """Map question IDs to choice IDs, ordered blank answers or Python source."""
     if not learner.is_authenticated or not learner.is_active:
         raise PermissionDenied
     lesson = get_object_or_404(visible(), pk=lesson_id)
@@ -19,12 +20,19 @@ def submit_quiz(learner, lesson_id, answers):
             or any(type(k) is not int for k in answers)
             or set(answers) != {q.pk for q in questions}):
         raise ValidationError("Answer every question exactly once.")
+    answers = answers.copy()
     score = total = 0
     for q in questions:
         if q.kind in GAP_KINDS:
             marks = grade_blanks(q, answers[q.pk])
             score += sum(marks)
             total += len(marks)
+            continue
+        if q.kind == QuestionKind.CODING:
+            program = grade_program(answers[q.pk], q.spec["tests"])
+            answers[q.pk] = program
+            score += int(program["passed"] == program["total"])
+            total += 1
             continue
         if q.kind != QuestionKind.MCQ or type(answers[q.pk]) is not int:
             raise ValidationError("Invalid answer type.")

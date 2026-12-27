@@ -1,6 +1,6 @@
 {% extends 'courses/base.html' %}
 {% block body %}
-<header><h1>{{ lesson.title }} · Quiz</h1><a class="btn" href="{% url 'studio:new_completion' lesson.pk %}">+ Complete code</a><a class="btn" href="{% url 'studio:new_blank' lesson.pk %}">+ Fill in the blanks</a><a class="btn" href="{% url 'studio:new_question' lesson.pk %}">+ Multiple choice</a></header>
+<header><h1>{{ lesson.title }} · Quiz</h1><a class="btn" href="{% url 'studio:new_program' lesson.pk %}">+ Python challenge</a><a class="btn" href="{% url 'studio:new_completion' lesson.pk %}">+ Complete code</a><a class="btn" href="{% url 'studio:new_blank' lesson.pk %}">+ Fill in the blanks</a><a class="btn" href="{% url 'studio:new_question' lesson.pk %}">+ Multiple choice</a></header>
 <section>
 <h2>Ask AI for a question</h2>
 <form method="post" action="{% url 'studio:suggest' lesson.pk %}" onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='Generating…'">
@@ -13,7 +13,9 @@
 {% for q in lesson.questions.all %}
 <section>
 <h2>{{ forloop.counter }}. {{ q.prompt }}</h2>
-{% if q.kind != "MCQ" %}
+{% if q.kind == "CODING" %}
+<small>Python challenge · {{ q.spec.tests|length }} test(s)</small><pre>{{ q.spec.starter_code }}</pre>
+{% elif q.kind != "MCQ" %}
 <small>{{ q.get_kind_display }}</small>
 <pre>{% for part in q.spec.segments %}{{ part }}{% if not forloop.last %}[{{ forloop.counter }}]{% endif %}{% endfor %}</pre>
 <ol>{% for answers in q.spec.accepted %}<li>{{ answers|join:" or " }}</li>{% endfor %}</ol>
@@ -22,6 +24,7 @@
 <p>{{ q.explanation }}</p>
 <div class="row">{% if q.kind == "FILL_BLANK" %}<a href="{% url 'studio:edit_blank' lesson.pk q.pk %}">Edit blanks</a>
 {% elif q.kind == "CODE_COMPLETION" %}<a href="{% url 'studio:edit_completion' lesson.pk q.pk %}">Edit code</a>
+{% elif q.kind == "CODING" %}<a href="{% url 'studio:edit_program' lesson.pk q.pk %}">Edit challenge</a>
 {% else %}<a href="{% url 'studio:edit_question'  lesson.pk q.pk %}">Edit question</a>{% endif %}
 <a class="danger" href="{% url 'studio:remove' lesson.pk q.pk %}">Remove</a></div>
 </section>

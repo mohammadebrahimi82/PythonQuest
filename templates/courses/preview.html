@@ -3,13 +3,17 @@
 {% block body %}
 <link rel="stylesheet" href="{% static 'courses/blanks.css' %}">
 <script defer src="{% static 'courses/blanks.js' %}"></script>
+<script defer src="{% static 'courses/program.js' %}"></script>
+<link rel="stylesheet" href="{% static 'courses/program.css' %}">
 <header><h1>Lesson preview</h1>{% include 'courses/status.html' with item=lesson %}</header>
 <section>
 <h2>{{ lesson.title }}</h2>
 <article>{{ lesson.content|lesson_text }}</article>
 {% for q in questions %}
 <fieldset><legend>{{ q.prompt }}</legend>
-{% if q.kind == "FILL_BLANK" or q.kind == "CODE_COMPLETION" %}
+{% if q.kind == "CODING" %}
+{% include "courses/program.html" with examples=q.spec.tests starter=q.spec.starter_code %}
+{% elif q.kind == "FILL_BLANK" or q.kind == "CODE_COMPLETION" %}
 {% include "courses/blanks.html" with segments=q.spec.segments options=q.spec.options %}
 {% else %}{% for choice in q.choices.all %}
 <label><input type="radio" name="q{{ q.pk }}"> {{ choice.text }}</label>

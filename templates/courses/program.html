@@ -1,0 +1,15 @@
+<div class="program" data-endpoint="{% url 'run_python' %}" data-token="{{ csrf_token }}">
+{% for example in examples %}{% if not example.hidden %}
+<div class="example">
+<div>Example input<pre>{{ example.stdin|default:"(none)" }}</pre></div>
+<div>Expected output<pre>{{ example.stdout }}</pre></div>
+</div>{% endif %}{% endfor %}
+{% if q.program %}<p class="verdict">Last submission · {{ q.program.passed }}/{{ q.program.total }} tests passed</p>{% endif %}
+<label>Python code
+<textarea class="source" name="{{ q.id }}" rows="7" maxlength="8000" required spellcheck="false" autocapitalize="off" autocomplete="off">{% if q.program %}{{ q.program.source }}{% else %}{{ starter }}{% endif %}</textarea></label>
+<label>Input for this run
+<textarea class="stdin" rows="2" maxlength="1024" placeholder="One line per input() call">{% for case in examples %}{% if forloop.first and not case.hidden %}{{ case.stdin }}{% endif %}{% endfor %}</textarea></label>
+<div class="actions"><button type="button" class="run">▶ Run Python</button><span>Practice run · no XP</span></div>
+<pre class="console" role="status" aria-live="polite">Output will appear here.</pre>
+<p>Use basic Python and math. Files, network and some imports are unavailable. Submit to check all tests. Asking AI to review shares submitted code with the AI provider.</p>
+</div>

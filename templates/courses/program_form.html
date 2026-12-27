@@ -1,0 +1,11 @@
+{% extends 'courses/base.html' %}
+{% block body %}
+<h1>Python challenge</h1>
+<section>
+<p>Give learners a program to write. Include one public example and optionally up to three private tests. Leave unused pairs empty. Use one line per input() call.</p>
+<p>All tests must pass for one point. Output must match exactly, except for final line breaks.</p>
+<form method="post">{% csrf_token %}
+{{ form.as_p }}
+<div class="row"><button>Save challenge</button><a href="{% url 'studio:quiz' lesson.pk %}">Back to quiz</a></div>
+</form></section>
+{% endblock %}

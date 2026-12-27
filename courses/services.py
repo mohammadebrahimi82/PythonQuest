@@ -7,7 +7,7 @@ from .question_types import GAP_KINDS, QuestionKind, validate_spec
 
 
 def visible():
-    unsupported = Question.objects.exclude(kind__in=[QuestionKind.MCQ, *GAP_KINDS]).values("lesson_id")
+    unsupported = Question.objects.exclude(kind__in=[QuestionKind.MCQ, *GAP_KINDS, QuestionKind.CODING]).values("lesson_id")
     return Lesson.objects.filter(published=True, course__published=True).exclude(pk__in=unsupported)
 
 
@@ -21,6 +21,9 @@ def public_question(q):
         result.update(kind=q.kind, segments=q.spec["segments"])
         if q.kind == QuestionKind.FILL_BLANK:
             result["options"] = q.spec["options"]
+    elif q.kind == QuestionKind.CODING:
+        result.update(kind=q.kind, starter_code=q.spec["starter_code"],
+                      examples=[c for c in q.spec["tests"] if not c["hidden"]])
     elif q.kind == QuestionKind.MCQ:
         result["choices"] = list(q.choices.order_by("id").values("id", "text"))
     else:
@@ -49,6 +52,15 @@ def publish_lesson(teacher, lesson_id):
             validate_spec(q.kind, q.spec)
             if not q.prompt.strip() or not q.explanation.strip() or q.choices.exists():
                 raise ValidationError("Check the blank instructions, option bank and explanation.")
+            continue
+        if q.kind == QuestionKind.CODING:
+            validate_spec(q.kind, q.spec)
+            tests = q.spec["tests"]
+            if (not q.prompt.strip() or not q.explanation.strip() or q.choices.exists()
+                    or len(tests) > 4 or tests[0]["hidden"] or len(q.spec["starter_code"]) > 8000
+                    or any(len(t["stdin"]) > 1024 or len(t["stdout"]) > 1024
+                           or not t["stdout"].strip() for t in tests)):
+                raise ValidationError("Supply a public example and up to three private tests.")
             continue
         if q.kind != QuestionKind.MCQ:
             raise ValidationError("This quiz contains a draft-only question format.")

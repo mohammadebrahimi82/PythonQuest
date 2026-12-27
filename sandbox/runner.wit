@@ -1,0 +1,4 @@
+package quest:runner;
+world runner {
+  export run: func(source: string, data: string) -> tuple<bool, string>;
+}

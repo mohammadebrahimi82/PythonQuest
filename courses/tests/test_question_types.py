@@ -78,7 +78,7 @@ class QuestionTypes(TestCase):
         with self.assertRaises(IntegrityError), transaction.atomic():
             Question.objects.filter(pk=q.pk).update(kind="UNKNOWN")
 
-    def test_draft_only_coding_cannot_reach_old_editor_or_grader(self):
+    def test_hidden_only_coding_is_rejected_and_mcq_editor_is_separate(self):
         q = self.create("CODING", {"starter_code": "", "tests": [
             {"stdin": "", "stdout": "", "hidden": True}]})
         self.client.force_login(self.teacher)
@@ -88,7 +88,6 @@ class QuestionTypes(TestCase):
             publish_lesson(self.teacher, self.lesson.pk)
         with self.assertRaises(Http404):
             get_lesson(self.lesson.pk)
-        Lesson.objects.filter(pk=self.lesson.pk).update(published=True)
         with self.assertRaises(Http404):
             submit_quiz(self.teacher, self.lesson.pk, {q.pk: 1})
         self.assertFalse(Attempt.objects.exists())

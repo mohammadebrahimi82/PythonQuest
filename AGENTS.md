@@ -35,7 +35,7 @@ These are internal Python services. No HTTP API or separate database is required
 | courses.services.publish_lesson(teacher, lesson_id) | Django User with courses.change_lesson permission who owns the course → None. Raises PermissionDenied for other actors, Lesson.DoesNotExist for missing IDs, ValidationError for malformed quiz data. Only sets lesson.published. |
 | courses.services.list_lessons() | List of dicts with id, course_id, title, position. Ordered by course then position. Both publication flags must be true. |
 | courses.services.get_lesson(lesson_id) | Integer → dict shown below. Missing or private content raises Http404. No answer key or explanation here. |
-| learning.services.submit_quiz(learner, lesson_id, answers) | Active signed-in User, integer ID and dict[int, int] mapping question ID to selected choice ID → attempt_id, correct, total, xp_added. Invalid submissions raise ValidationError. Inaccessible lesson raises Http404. |
+| learning.services.submit_quiz(learner, lesson_id, answers) | Active signed-in User, integer ID and dict mapping integer question ID to choice ID (MCQ), ordered strings (blanks and typed code), or program source (coding) → attempt_id, correct, total, xp_added. Invalid submissions raise ValidationError. Inaccessible lesson raises Http404. |
 | rewards.services.award_completion(completion) | Saved Completion → integer XP added. Internal call inside the submission transaction. |
 | tutor.services.explain(learner, lesson_id, *, attempt_id=None, question_id=None) | Authenticated User plus either both optional IDs or neither → dict with source and text. Attempt must belong to this learner and lesson. Offline fallback only. Future source values are ai and fallback. |
 
@@ -54,6 +54,8 @@ Example learner payload with illustrative IDs
 ```
 
 B passes {72: 96} to submit_quiz for this example. Convert form strings to integers first. Stored Attempt.answers uses JSON, so after database reload its keys are strings. First complete submission earns 10 XP even when wrong. Later attempts store scores and add zero XP. One completion per learner and lesson. One award per completion. These are proposed game rules.
+
+For new question kinds, get_lesson adds kind and segments (plus options for FILL_BLANK) or starter_code and public examples for CODING. Each blank earns one point. A program earns one point for passing all tests. The server saves program answers as {source, passed, total}. Never send accepted answers or private tests in a learner payload.
 
 ## Rules for future changes
 

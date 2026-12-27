@@ -10,7 +10,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 
 from .authoring import owned_course, owned_lesson, teacher_page
 from .blanks import BlankForm, CompletionForm
-from .forms import CourseForm, LessonForm, QuestionForm
+from .forms import CourseForm, LessonForm, QuestionForm, ProgramForm
 from .models import Course, Lesson, Question
 from .question_types import QuestionKind
 
@@ -133,15 +133,17 @@ def suggest(request, pk):
 
 
 @teacher_page
-def blank_form(request, pk, question_id=None, kind=QuestionKind.FILL_BLANK):
+def exercise_form(request, pk, question_id=None, kind=QuestionKind.FILL_BLANK):
     lesson = owned_lesson(request, pk)
     question = (get_object_or_404(lesson.questions, pk=question_id, kind=kind)
                 if question_id else Question(lesson=lesson, kind=kind))
-    form_class = CompletionForm if kind == QuestionKind.CODE_COMPLETION else BlankForm
+    form_class = {QuestionKind.CODE_COMPLETION: CompletionForm,
+                  QuestionKind.CODING: ProgramForm, QuestionKind.FILL_BLANK: BlankForm}[kind]
     form = form_class(request.POST if request.method == "POST" else None, question=question)
     if request.method == "POST" and form.is_valid():
         form.save()
         messages.success(request, "Question saved.")
         return redirect("studio:quiz", pk)
-    return render(request, "courses/blank_form.html", {"kind": kind,
+    template = "courses/program_form.html" if kind == QuestionKind.CODING else "courses/blank_form.html"
+    return render(request, template, {"kind": kind,
         "form": form, "lesson": lesson, "course": lesson.course})

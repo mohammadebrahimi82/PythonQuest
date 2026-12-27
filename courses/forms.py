@@ -69,3 +69,49 @@ class QuestionForm(forms.Form):
         question.choices.all().delete()
         for n, text in data["options"].items():
             question.choices.create(text=text, correct=n == data["key"])
+
+
+class ProgramForm(forms.Form):
+    prompt = forms.CharField(label="Challenge", max_length=1500, widget=forms.Textarea(attrs={"rows": 3}))
+    starter_code = forms.CharField(required=False, strip=False, max_length=8000,
+        widget=forms.Textarea(attrs={"rows": 6, "spellcheck": "false", "placeholder": "n = int(input())"}))
+    explanation = forms.CharField(max_length=2000, widget=forms.Textarea(attrs={"rows": 3}))
+
+    def __init__(self, *args, question, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.question = question
+        cases = []
+        if question.pk:
+            cases = question.spec["tests"]
+            self.initial.update(prompt=question.prompt, explanation=question.explanation,
+                                starter_code=question.spec["starter_code"])
+        for i in range(4):
+            label = "Example" if not i else f"Private test {i}"
+            for key, title in (("stdin", "input"), ("stdout", "expected output")):
+                name = f"{key}_{i}"
+                self.fields[name] = forms.CharField(label=f"{label} · {title}", strip=False,
+                    max_length=1024, required=False, widget=forms.Textarea(attrs={"rows": 2}))
+                if i < len(cases):
+                    self.initial[name] = cases[i][key]
+
+    def clean(self):
+        data = super().clean()
+        tests = []
+        for i in range(4):
+            stdin, stdout = (data.get(f"{key}_{i}", "").replace("\r\n", "\n")
+                             for key in ("stdin", "stdout"))
+            if i and not stdin and not stdout:
+                continue
+            if not stdout.strip():
+                self.add_error(f"stdout_{i}", "Provide the expected output.")
+            if any(t["stdin"].rstrip("\n") == stdin.rstrip("\n") for t in tests):
+                self.add_error(f"stdin_{i}", "Use different input for each test.")
+            tests.append({"stdin": stdin, "stdout": stdout, "hidden": bool(i)})
+        data["spec"] = {"starter_code": data.get("starter_code", "").replace("\r\n", "\n"),
+                        "tests": tests}
+        return data
+
+    def save(self):
+        for field in ("prompt", "explanation", "spec"):
+            setattr(self.question, field, self.cleaned_data[field])
+        self.question.save()

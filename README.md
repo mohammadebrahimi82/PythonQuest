@@ -111,3 +111,14 @@ Use the same GapGPT settings as question generation. Open Teacher studio and cho
 For an existing course, **Generate lesson with AI** appends a single draft after the last lesson. Other lessons stay unchanged. The provider receives the brief and course title or outline, without learner records. A course uses one request for the outline and one per lesson. A single lesson uses one request. Retries may incur additional charges.
 
 Keep the tab open until saving. If a lesson fails, retry from that lesson in the same tab. Unsaved edits disappear on reload. Check code examples, outputs and factual correctness before publishing.
+
+## Python exercises
+
+Docker builds the WebAssembly interpreter automatically. For local Python development without Docker, install both requirements files and build it once before running tests.
+
+```sh
+python -m pip install -r requirements.txt -r sandbox/requirements.txt
+python sandbox/build.py
+```
+
+In a draft quiz, **Complete code** uses one `[[?]]` per typed answer. **Python challenge** uses one example and up to three private input/output pairs. Run Python uses a fresh WebAssembly instance with a 64 MiB memory limit, metered execution and 4096 characters of output. Basic Python and math are supported. Some imports and system operations are unavailable. The first run may take a few seconds. This configuration is for the local class project.

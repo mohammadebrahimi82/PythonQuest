@@ -1,0 +1,12 @@
+fieldset:has(.program){min-width:0}
+.program{font:15px/1.5 system-ui;color:#354366;margin-top:16px}
+.program .example{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.program pre,.program textarea{box-sizing:border-box;white-space:pre-wrap;overflow-wrap:anywhere;display:block;margin:5px 0 14px;padding:12px;border-radius:9px;width:100%;font:15px/1.55 monospace}
+.program pre{max-height:16rem;overflow:auto;background:#edf1fa;color:#152d42}
+.program textarea{resize:vertical;border:1px solid #bcc5d6}
+.program .source{background:#172440;color:#f0f3ff;tab-size:4}
+.program .actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:12px}
+.program button.run{background:#5246ce;color:white;font-weight:600;border-radius:8px}
+.program button:disabled{opacity:.55;cursor:wait}
+.program .console,.program .verdict{background:#e1f7f1;color:#155a52;border-left:4px solid #248278;padding:12px}
+.program .console.failed{background:#feeaf0;color:#85203f;border-color:#c8325e}
