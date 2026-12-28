@@ -3,17 +3,17 @@
   const single = Boolean(get('builder').dataset.single);
   const lessons = [];
   let spec, outline, busy = false, saved = false;
-  const formats = {MCQ:'Multiple choice', FILL_BLANK:'Fill in the blanks',
+  const formats = {TRUE_FALSE:'True or false', SHORT_TEXT:'Short text', MCQ:'Multiple choice', FILL_BLANK:'Fill in the blanks',
     CODE_COMPLETION:'Complete code', CODING:'Python challenge'};
   function setFormats() {
     const parent = get('formats');
-    const count = Math.max(1,Math.min(5,Math.floor(Number(get('amount').value))));
+    const count = Math.max(1,Math.min(6,Math.floor(Number(get('amount').value))));
     while (parent.children.length > count) parent.lastChild.remove();
     while (parent.children.length < count) {
       const label = document.createElement('label');
       label.textContent = 'Question ' + (parent.children.length+1);
       const select = document.createElement('select');
-      for (const [key,title] of Object.entries(formats)) select.add(new Option(title,key));
+      for (const [key,title] of Object.entries(formats)) select.add(new Option(title,key,false,key==='MCQ'));
       label.append(select);
       parent.append(label);
     }
@@ -72,7 +72,17 @@
       },2);
       const edit = (key,title,limit,rows,required=true) =>
         field(block,title,q[key],limit,v=>q[key]=v,rows,required);
-      if (q.kind === 'FILL_BLANK') {
+      if (q.kind === 'TRUE_FALSE') {
+        const label = document.createElement('label');
+        label.textContent = 'Correct answer';
+        const select = document.createElement('select');
+        for (const answer of ['True','False']) select.add(new Option(answer,answer,false,q.answers===answer));
+        select.onchange = () => q.answers=select.value;
+        label.append(select);
+        block.append(label);
+      } else if (q.kind === 'SHORT_TEXT') {
+        edit('answers','Accepted answers · one per line, case sensitive',2410,3);
+      } else if (q.kind === 'FILL_BLANK') {
         edit('bank','Options · one per line',6000,5);
         edit('sentence','Text or code · [[1]] refers to option 1',12000,5);
       } else if (q.kind === 'CODE_COMPLETION') {

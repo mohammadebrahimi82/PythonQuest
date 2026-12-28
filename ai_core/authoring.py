@@ -33,7 +33,8 @@ def outline(data, count):
     }
 
 
-FIELDS = {"FILL_BLANK": ("bank", "sentence"), "CODE_COMPLETION": ("template", "keys"),
+FIELDS = {"TRUE_FALSE": ("answers",), "SHORT_TEXT": ("answers",),
+          "FILL_BLANK": ("bank", "sentence"), "CODE_COMPLETION": ("template", "keys"),
           "CODING": ("starter_code", "stdin_0", "stdout_0", "stdin_1", "stdout_1",
                      "stdin_2", "stdout_2", "stdin_3", "stdout_3")}
 

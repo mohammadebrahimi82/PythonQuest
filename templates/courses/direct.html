@@ -1,0 +1,8 @@
+{% if q.previous %}<p>Previous answer · {{ q.previous.answer }} · {% if q.previous.correct %}Correct{% else %}Try again{% endif %}</p>{% endif %}
+{% if q.kind == "TRUE_FALSE" %}
+<label><input type="radio" name="{{ q.id }}" value="True" required> True</label>
+<label><input type="radio" name="{{ q.id }}" value="False" required> False</label>
+{% else %}
+<label>Short answer · case sensitive
+<input style="box-sizing:border-box;width:100%;padding:10px;border-radius:8px;border:1px solid #abbaca" type="text" name="{{ q.id }}" maxlength="240" required pattern=".*\S.*" autocomplete="off" autocapitalize="off" spellcheck="false" dir="auto"></label>
+{% endif %}

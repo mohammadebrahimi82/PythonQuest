@@ -60,7 +60,7 @@ def generate(request, pk=None):
                 "level": count(data["level"], 3),
                 "language": ai.text(data["language"], 32, "language"),
                 "lesson_count": 1 if course else count(data["lesson_count"], 6),
-                "question_count": count(data["question_count"], 5)}
+                "question_count": count(data["question_count"], 6)}
         spec["kinds"] = ai.items(data.get("kinds", ["MCQ"] * spec["question_count"]),
                                  spec["question_count"], "question formats")
         if any(k not in ("MCQ", *ai.FIELDS) for k in spec["kinds"]):

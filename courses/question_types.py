@@ -8,6 +8,8 @@ class QuestionKind(models.TextChoices):
     FILL_BLANK = "FILL_BLANK", "Fill in the blanks"
     CODE_COMPLETION = "CODE_COMPLETION", "Code completion"
     CODING = "CODING", "Coding challenge"
+    TRUE_FALSE = "TRUE_FALSE", "True or false"
+    SHORT_TEXT = "SHORT_TEXT", "Short text"
 
 
 def _require(condition, message):
@@ -27,6 +29,16 @@ def validate_spec(kind, spec):
     _require(isinstance(spec, dict), "Question details must be an object.")
     if kind == QuestionKind.MCQ:
         _require(not spec, "Multiple choice uses the existing Choice records.")
+        return
+    if kind in DIRECT_KINDS:
+        answers = spec.get("answers")
+        _require(set(spec) == {"answers"} and _strings(answers) and 1 <= len(answers) <= 10
+                 and len(set(answers)) == len(answers)
+                 and all(len(v) <= 240 and v == v.strip() and len(v.splitlines()) == 1
+                         and "\0" not in v for v in answers),
+                 "Enter 1–10 distinct answers, each up to 240 characters.")
+        if kind == QuestionKind.TRUE_FALSE:
+            _require(answers in (["True"], ["False"]), "Choose True or False.")
         return
     if kind == QuestionKind.CODING:
         _require(set(spec) == {"starter_code", "tests"} and isinstance(spec["starter_code"], str),
@@ -65,3 +77,15 @@ def validate_spec(kind, spec):
 
 
 GAP_KINDS = (QuestionKind.FILL_BLANK, QuestionKind.CODE_COMPLETION)
+
+
+DIRECT_KINDS = (QuestionKind.TRUE_FALSE, QuestionKind.SHORT_TEXT)
+
+
+def grade_direct(question, answer):
+    validate_spec(question.kind, question.spec)
+    if (not isinstance(answer, str) or not answer.strip() or len(answer) > 240
+            or any(c in answer for c in ("\n", "\r", "\0"))
+            or (question.kind == QuestionKind.TRUE_FALSE and answer not in ("True", "False"))):
+        raise ValidationError("Select True or False or enter a short answer.")
+    return answer.strip() in question.spec["answers"]

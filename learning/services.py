@@ -3,7 +3,7 @@ from django.db import transaction
 from django.shortcuts import get_object_or_404
 from courses.services import visible
 from courses.blanks import grade_blanks
-from courses.question_types import GAP_KINDS, QuestionKind
+from courses.question_types import DIRECT_KINDS, GAP_KINDS, QuestionKind, grade_direct
 from rewards.services import award_completion
 from .runner import grade_program
 from .models import Attempt, Completion
@@ -23,6 +23,10 @@ def submit_quiz(learner, lesson_id, answers):
     answers = answers.copy()
     score = total = 0
     for q in questions:
+        if q.kind in DIRECT_KINDS:
+            score += int(grade_direct(q, answers[q.pk]))
+            total += 1
+            continue
         if q.kind in GAP_KINDS:
             marks = grade_blanks(q, answers[q.pk])
             score += sum(marks)

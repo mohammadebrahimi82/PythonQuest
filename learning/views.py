@@ -7,7 +7,7 @@ from .debug import receipt
 from django.shortcuts import render, redirect
 from django.views.decorators.http import require_http_methods
 from courses.blanks import grade_blanks
-from courses.question_types import GAP_KINDS, QuestionKind
+from courses.question_types import DIRECT_KINDS, GAP_KINDS, QuestionKind, grade_direct
 from courses.services import get_lesson, list_lessons
 from .models import Attempt
 from .services import submit_quiz
@@ -30,6 +30,9 @@ def home(request, lesson_id=None):
                 if q.get("kind") in GAP_KINDS:
                     answers[q["id"]] = ([v.strip() for v in values]
                                         if q["kind"] == QuestionKind.CODE_COMPLETION else values)
+                elif q.get("kind") in DIRECT_KINDS:
+                    answer, = values
+                    answers[q["id"]] = answer
                 elif q.get("kind") == QuestionKind.CODING:
                     source, = values
                     answers[q["id"]] = source.replace("\r\n", "\n")
@@ -51,6 +54,9 @@ def home(request, lesson_id=None):
     if result and latest and latest.pk == result["attempt_id"]:
         result["percent"] = round(100 * latest.correct / latest.total, 1)
         questions = {q["id"]: q for q in lesson["questions"]}
+        for question in latest.lesson.questions.filter(kind__in=DIRECT_KINDS):
+            selected = latest.answers[str(question.pk)]
+            questions[question.pk]["previous"] = {"answer": selected, "correct": grade_direct(question, selected)}
         for blank in latest.lesson.questions.filter(kind__in=GAP_KINDS):
             selected = latest.answers[str(blank.pk)]
             marks = grade_blanks(blank, selected)

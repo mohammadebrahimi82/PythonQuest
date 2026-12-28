@@ -1,5 +1,6 @@
 from django import forms
 from .models import Course, Lesson
+from .question_types import QuestionKind, validate_spec
 
 
 class CourseForm(forms.ModelForm):
@@ -114,4 +115,37 @@ class ProgramForm(forms.Form):
     def save(self):
         for field in ("prompt", "explanation", "spec"):
             setattr(self.question, field, self.cleaned_data[field])
+        self.question.save()
+
+
+class DirectForm(forms.Form):
+    prompt = forms.CharField(label="Question", max_length=1500, widget=forms.Textarea(attrs={"rows": 3}))
+    answers = forms.CharField(label="Accepted answers", max_length=2410,
+        widget=forms.Textarea(attrs={"rows": 3}),
+        help_text="One answer per line, up to ten. Capitalization matters. Outer spaces are ignored.")
+    explanation = forms.CharField(max_length=2000, widget=forms.Textarea(attrs={"rows": 3}))
+
+    def __init__(self, *args, question, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.question = question
+        if question.kind == QuestionKind.TRUE_FALSE:
+            self.fields["prompt"].label = "Statement"
+            self.fields["answers"] = forms.ChoiceField(label="Correct answer",
+                choices=[("", "Choose an answer"), ("True", "True"), ("False", "False")])
+        if question.pk:
+            self.initial.update(prompt=question.prompt, explanation=question.explanation,
+                                answers="\n".join(question.spec["answers"]))
+
+    def clean_answers(self):
+        answers = [line.strip() for line in self.cleaned_data["answers"].splitlines()]
+        try:
+            validate_spec(self.question.kind, {"answers": answers})
+        except forms.ValidationError as exc:
+            raise forms.ValidationError(exc.messages) from exc
+        return answers
+
+    def save(self):
+        self.question.prompt = self.cleaned_data["prompt"]
+        self.question.explanation = self.cleaned_data["explanation"]
+        self.question.spec = {"answers": self.cleaned_data["answers"]}
         self.question.save()

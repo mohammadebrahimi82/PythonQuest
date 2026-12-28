@@ -56,6 +56,7 @@ Example learner payload with illustrative IDs
 B passes {72: 96} to submit_quiz for this example. Convert form strings to integers first. Stored Attempt.answers uses JSON, so after database reload its keys are strings. First complete submission earns 10 XP even when wrong. Later attempts store scores and add zero XP. One completion per learner and lesson. One award per completion. These are proposed game rules.
 
 For new question kinds, get_lesson adds kind and segments (plus options for FILL_BLANK) or starter_code and public examples for CODING. Each blank earns one point. A program earns one point for passing all tests. The server saves program answers as {source, passed, total}. Never send accepted answers or private tests in a learner payload.
+TRUE_FALSE and SHORT_TEXT use a single string per question in submit_quiz and Attempt.answers. Each earns one point. The learner payload only adds kind. True or false uses the strings True and False. Short text is case sensitive and ignores surrounding whitespace.
 
 ## Rules for future changes
 

@@ -1,6 +1,8 @@
 {% extends 'courses/base.html' %}
 {% block body %}
-<header><h1>{{ lesson.title }} · Quiz</h1><a class="btn" href="{% url 'studio:new_program' lesson.pk %}">+ Python challenge</a><a class="btn" href="{% url 'studio:new_completion' lesson.pk %}">+ Complete code</a><a class="btn" href="{% url 'studio:new_blank' lesson.pk %}">+ Fill in the blanks</a><a class="btn" href="{% url 'studio:new_question' lesson.pk %}">+ Multiple choice</a></header>
+<header><h1>{{ lesson.title }} · Quiz</h1>
+<a class="btn" href="{% url 'studio:new_boolean' lesson.pk %}">+ True or false</a>
+<a class="btn" href="{% url 'studio:new_short' lesson.pk %}">+ Short text</a><a class="btn" href="{% url 'studio:new_program' lesson.pk %}">+ Python challenge</a><a class="btn" href="{% url 'studio:new_completion' lesson.pk %}">+ Complete code</a><a class="btn" href="{% url 'studio:new_blank' lesson.pk %}">+ Fill in the blanks</a><a class="btn" href="{% url 'studio:new_question' lesson.pk %}">+ Multiple choice</a></header>
 <section>
 <h2>Ask AI for a question</h2>
 <form method="post" action="{% url 'studio:suggest' lesson.pk %}" onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='Generating…'">
@@ -11,6 +13,8 @@
 <option value="FILL_BLANK" {% if selected == "FILL_BLANK" %}selected{% endif %}>Fill in the blanks</option>
 <option value="CODE_COMPLETION" {% if selected == "CODE_COMPLETION" %}selected{% endif %}>Complete code</option>
 <option value="CODING" {% if selected == "CODING" %}selected{% endif %}>Python challenge</option>
+<option value="TRUE_FALSE" {% if selected == "TRUE_FALSE" %}selected{% endif %}>True or false</option>
+<option value="SHORT_TEXT" {% if selected == "SHORT_TEXT" %}selected{% endif %}>Short text</option>
 </select>
 <label for="focus">What should it test? (optional)</label>
 <input id="focus" name="focus" maxlength="400" value="{{ focus }}" placeholder="Ask learners to predict the output of a loop">
@@ -22,6 +26,8 @@
 <h2>{{ forloop.counter }}. {{ q.prompt }}</h2>
 {% if q.kind == "CODING" %}
 <small>Python challenge · {{ q.spec.tests|length }} test(s)</small><pre>{{ q.spec.starter_code }}</pre>
+{% elif q.kind == "SHORT_TEXT" or q.kind == "TRUE_FALSE" %}
+<small>{{ q.get_kind_display }}</small><p>Accepted answers · {{ q.spec.answers|join:" or " }}</p>
 {% elif q.kind != "MCQ" %}
 <small>{{ q.get_kind_display }}</small>
 <pre>{% for part in q.spec.segments %}{{ part }}{% if not forloop.last %}[{{ forloop.counter }}]{% endif %}{% endfor %}</pre>
@@ -32,6 +38,8 @@
 <div class="row">{% if q.kind == "FILL_BLANK" %}<a href="{% url 'studio:edit_blank' lesson.pk q.pk %}">Edit blanks</a>
 {% elif q.kind == "CODE_COMPLETION" %}<a href="{% url 'studio:edit_completion' lesson.pk q.pk %}">Edit code</a>
 {% elif q.kind == "CODING" %}<a href="{% url 'studio:edit_program' lesson.pk q.pk %}">Edit challenge</a>
+{% elif q.kind == "TRUE_FALSE" %}<a href="{% url 'studio:edit_boolean' lesson.pk q.pk %}">Edit statement</a>
+{% elif q.kind == "SHORT_TEXT" %}<a href="{% url 'studio:edit_short' lesson.pk q.pk %}">Edit short answer</a>
 {% else %}<a href="{% url 'studio:edit_question'  lesson.pk q.pk %}">Edit question</a>{% endif %}
 <a class="danger" href="{% url 'studio:remove' lesson.pk q.pk %}">Remove</a></div>
 </section>

@@ -106,7 +106,7 @@ The programming-only scope is enforced through instructions and a structured sco
 
 ## AI course and lesson drafts (US-07)
 
-Use the same GapGPT settings as question generation. Open Teacher studio and choose **Generate course with AI**. Describe your goal, set the level and language and request 1–6 lessons with 1–5 questions each. Edit the outline before generating the lessons. Open each question to check the answer key and explanation. Select **Save course as draft**. Preview and publish lessons individually.
+Use the same GapGPT settings as question generation. Open Teacher studio and choose **Generate course with AI**. Describe your goal, set the level and language and request 1–6 lessons with 1–6 questions each. Edit the outline before generating the lessons. Open each question to check the answer key and explanation. Select **Save course as draft**. Preview and publish lessons individually.
 
 For an existing course, **Generate lesson with AI** appends a single draft after the last lesson. Other lessons stay unchanged. The provider receives the brief and course title or outline, without learner records. A course uses one request for the outline and one per lesson. A single lesson uses one request. Retries may incur additional charges.
 
@@ -122,3 +122,19 @@ python sandbox/build.py
 ```
 
 In a draft quiz, **Complete code** uses one `[[?]]` per typed answer. **Python challenge** uses one example and up to three private input/output pairs. Run Python uses a fresh WebAssembly instance with a 64 MiB memory limit, metered execution and 4096 characters of output. Basic Python and math are supported. Some imports and system operations are unavailable. The first run may take a few seconds. This configuration is for the local class project.
+
+## Seven-phase walkthrough
+
+Use a teacher account at /studio/ and a separate learner session at /. Keep the test lesson private until you have checked every answer. Give each question a short explanation. The automated tests use simulated AI responses. For live AI, configure AI_CHAT_URL, AI_MODEL and AI_API_KEY in your local .env before starting Compose.
+
+| Phase | Try this | Expected result |
+|---|---|---|
+| 1 · Existing quizzes | Open Variables as demo-learner, answer 5 twice. | The score is 1/1 each time. Only the first completion ever earns 10 XP. |
+| 2 · Fill in the blanks | Put range, 1, 6 and 0 on separate option lines. Use `for i in [[1]]([[2]], [[3]]):` and an indented print(i). Drag range and click 0 and 6. | Two correct blanks earn two points out of three. Replace 0 with 1 on retry for full credit. |
+| 3 · Complete code | Set the template to `[[?]] double(x): return x * [[?]]` and enter def and 2 on separate answer lines. | def and 2 earn both points. Def misses the first point. |
+| 4 · Python challenge | Ask for twice an integer. Set public input 4 and output 8, private input -3 and output -6. Try `print(8)` then `print(int(input()) * 2)`. | Run shows output without XP. Submitting the first solution passes one test. The second passes both. Private cases stay hidden. |
+| 5 · AI authoring | Generate a lesson with six questions, choosing each type once. Edit one draft before saving. | All six editors appear. Learners see the lesson only after approval. |
+| 6 · Debugging | Run `print(1/0)`, open Debug with AI, ask what went wrong and send a follow-up. Edit the program. | The assistant discusses the division error. A new debug session requires a fresh run. Sending saves the run and shares it with the configured provider. |
+| 7 · True or false and short text | Set “Lists are immutable” to False. Ask for a loop keyword and enter for and while on separate answer lines. | False and either keyword score both points. While with a capital W misses the second point. |
+
+For a mixed quiz, answer every question before submitting. The displayed score sums all points. Use the questions' feedback to check individual answers.

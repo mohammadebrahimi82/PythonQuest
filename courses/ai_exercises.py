@@ -1,10 +1,12 @@
 """Use the same checks for AI suggestions, teacher edits and bulk draft saves."""
 from .blanks import BlankForm, CompletionForm
-from .forms import ProgramForm
+from .forms import DirectForm, ProgramForm
 from .models import Question
 from .question_types import QuestionKind
 
 EDITORS = {
+    QuestionKind.TRUE_FALSE: (DirectForm, "new_boolean", "direct_form"),
+    QuestionKind.SHORT_TEXT: (DirectForm, "new_short", "direct_form"),
     QuestionKind.FILL_BLANK: (BlankForm, "new_blank", "blank_form"),
     QuestionKind.CODE_COMPLETION: (CompletionForm, "new_completion", "blank_form"),
     QuestionKind.CODING: (ProgramForm, "new_program", "program_form"),

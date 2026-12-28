@@ -9,13 +9,15 @@ from django.shortcuts import get_object_or_404
 from ai_core.client import DraftError, complete
 from courses.services import visible
 from courses.blanks import grade_blanks
-from courses.question_types import GAP_KINDS, QuestionKind
+from courses.question_types import DIRECT_KINDS, GAP_KINDS, QuestionKind, grade_direct
 from learning.models import Attempt
 
 SYSTEM = Path(__file__).with_name("prompts").joinpath("tutor_v1.txt").read_text("utf8")
 
 
 def _missed(question, selected):
+    if question.kind in DIRECT_KINDS:
+        return not grade_direct(question, selected)
     if question.kind == QuestionKind.CODING:
         return selected["passed"] != selected["total"]
     if question.kind in GAP_KINDS:
@@ -45,6 +47,13 @@ def context_for(chat):
             ctx.update(mode="debug", question=question.prompt[:1500], run=chat.debug_run,
                        examples=[{"stdin": t["stdin"], "stdout": t["stdout"]}
                                  for t in question.spec["tests"] if not t["hidden"]])
+            return ctx
+        if question.kind in DIRECT_KINDS:
+            ctx.update(mode="hint", question=question.prompt[:1500], format=question.kind)
+            if attempt:
+                selected = attempt.answers[str(question.pk)]
+                ctx.update(mode="review", selected=selected, correct=grade_direct(question, selected),
+                           answer=question.spec["answers"], explanation=question.explanation[:1500])
             return ctx
         if question.kind == QuestionKind.CODING:
             ctx.update(mode="hint", question=question.prompt[:1500],
