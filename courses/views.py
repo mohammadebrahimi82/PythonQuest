@@ -9,8 +9,9 @@ from django.db.models import Count
 from django.shortcuts import get_object_or_404, redirect, render
 
 from .authoring import owned_course, owned_lesson, teacher_page
-from .blanks import BlankForm, CompletionForm
-from .forms import CourseForm, LessonForm, QuestionForm, ProgramForm
+from .ai_exercises import EDITORS, checked_form
+from django.urls import reverse
+from .forms import CourseForm, LessonForm, QuestionForm
 from .models import Course, Lesson, Question
 from .question_types import QuestionKind
 
@@ -120,11 +121,20 @@ def suggest(request, pk):
         raise PermissionDenied
     focus = request.POST.get("focus", "").strip()[:400]
     try:
-        initial = draft_question(lesson, focus)
-    except DraftError as exc:
+        kind = request.POST.get("kind", "MCQ")
+        if kind not in QuestionKind.values:
+            raise ValueError("Choose a question format.")
+        initial = draft_question(lesson, focus, kind)
+        if kind in EDITORS:
+            form = checked_form(initial, lesson)
+            _, route, template = EDITORS[kind]
+            return render(request, f"courses/{template}.html", {
+                "form": form, "kind": kind, "course": lesson.course, "lesson": lesson,
+                "save_url": reverse("studio:" + route, args=[lesson.pk])})
+    except (DraftError, ValueError) as exc:
         messages.error(request, str(exc))
         return render(request, "courses/quiz.html", {
-            "course": lesson.course, "lesson": lesson, "focus": focus})
+            "course": lesson.course, "lesson": lesson, "focus": focus, "selected": kind})
     form = QuestionForm(question=Question(lesson=lesson))
     form.initial.update(initial)
     return render(request, "courses/form.html", {
@@ -137,13 +147,11 @@ def exercise_form(request, pk, question_id=None, kind=QuestionKind.FILL_BLANK):
     lesson = owned_lesson(request, pk)
     question = (get_object_or_404(lesson.questions, pk=question_id, kind=kind)
                 if question_id else Question(lesson=lesson, kind=kind))
-    form_class = {QuestionKind.CODE_COMPLETION: CompletionForm,
-                  QuestionKind.CODING: ProgramForm, QuestionKind.FILL_BLANK: BlankForm}[kind]
+    form_class, _, template = EDITORS[kind]
     form = form_class(request.POST if request.method == "POST" else None, question=question)
     if request.method == "POST" and form.is_valid():
         form.save()
         messages.success(request, "Question saved.")
         return redirect("studio:quiz", pk)
-    template = "courses/program_form.html" if kind == QuestionKind.CODING else "courses/blank_form.html"
-    return render(request, template, {"kind": kind,
+    return render(request, f"courses/{template}.html", {"kind": kind,
         "form": form, "lesson": lesson, "course": lesson.course})

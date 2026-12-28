@@ -13,6 +13,7 @@
 {% if not course %}<label>Lessons<input type="number" id="count" required min="1" max="6" value="3"></label>{% endif %}
 <label>Questions per lesson<input type="number" id="amount" required min="1" max="5" value="3"></label>
 </div>
+<h2>Question types per lesson</h2><div class="settings" id="formats"></div>
 <p class="helptext">The AI provider receives your instructions, settings and {% if course %}course title. Generating a lesson uses one request.{% else %}outline. Generation uses one request for the outline and one per lesson.{% endif %} Charges may apply. Keep private information out.</p>
 <button id="generate">{% if course %}Generate lesson{% else %}Generate outline{% endif %}</button>
 </section></form>

@@ -3,6 +3,23 @@
   const single = Boolean(get('builder').dataset.single);
   const lessons = [];
   let spec, outline, busy = false, saved = false;
+  const formats = {MCQ:'Multiple choice', FILL_BLANK:'Fill in the blanks',
+    CODE_COMPLETION:'Complete code', CODING:'Python challenge'};
+  function setFormats() {
+    const parent = get('formats');
+    const count = Math.max(1,Math.min(5,Math.floor(Number(get('amount').value))));
+    while (parent.children.length > count) parent.lastChild.remove();
+    while (parent.children.length < count) {
+      const label = document.createElement('label');
+      label.textContent = 'Question ' + (parent.children.length+1);
+      const select = document.createElement('select');
+      for (const [key,title] of Object.entries(formats)) select.add(new Option(title,key));
+      label.append(select);
+      parent.append(label);
+    }
+  }
+  setFormats();
+  get('amount').oninput = setFormats;
   function notify(message, error=false) {
     const node = get('notice');
     node.textContent = message;
@@ -26,13 +43,13 @@
     if (!response.ok) throw Error(data.error || 'Could not complete this request.');
     return data;
   }
-  function field(parent, label, value, limit, update, rows=0) {
+  function field(parent, label, value, limit, update, rows=0, required=true) {
     const wrapper = document.createElement('label');
     wrapper.textContent = label;
     const el = document.createElement(rows ? 'textarea' : 'input');
     if (rows) el.rows = rows;
     el.maxLength = limit;
-    el.required = true;
+    el.required = required;
     el.value = value;
     el.dir = 'auto';
     el.oninput = () => update(el.value);
@@ -46,20 +63,38 @@
     item.questions.forEach((q,i) => {
       const block = document.createElement('details');
       const summary = document.createElement('summary');
-      summary.textContent = 'Question ' + (i+1) + ' · ' + q.prompt;
+      const prefix = (i+1)+' · '+formats[q.kind || 'MCQ']+' · ';
+      summary.textContent = prefix + q.prompt;
       block.append(summary);
       field(block,'Question',q.prompt,1500,v => {
         q.prompt=v;
-        summary.textContent='Question ' + (i+1) + ' · ' + v;
+        summary.textContent=prefix+v;
       },2);
-      q.choices.forEach((choice,j) => field(block,'Choice '+(j+1),choice,240,v => q.choices[j]=v));
-      const label = document.createElement('label');
-      label.textContent = 'Correct answer';
-      const select = document.createElement('select');
-      for (let j=1;j<=4;j++) select.add(new Option('Choice '+j,j,false,q.key===j));
-      select.onchange = () => q.key=Number(select.value);
-      label.append(select);
-      block.append(label);
+      const edit = (key,title,limit,rows,required=true) =>
+        field(block,title,q[key],limit,v=>q[key]=v,rows,required);
+      if (q.kind === 'FILL_BLANK') {
+        edit('bank','Options · one per line',6000,5);
+        edit('sentence','Text or code · [[1]] refers to option 1',12000,5);
+      } else if (q.kind === 'CODE_COMPLETION') {
+        edit('template','Code · use [[?]] for each blank',12000,5);
+        edit('keys','Answers · one line per blank, separate alternatives with | surrounded by spaces',6000,4);
+      } else if (q.kind === 'CODING') {
+        edit('starter_code','Starter code',8000,5,false);
+        for (let n=0;n<4;n++) {
+          const title = n ? 'Private test '+n : 'Public example';
+          edit('stdin_'+n,title+' · input',1024,2,false);
+          edit('stdout_'+n,title+' · expected output',1024,2,n===0);
+        }
+      } else {
+        q.choices.forEach((choice,j) => field(block,'Choice '+(j+1),choice,240,v => q.choices[j]=v));
+        const label = document.createElement('label');
+        label.textContent = 'Correct answer';
+        const select = document.createElement('select');
+        for (let j=1;j<=4;j++) select.add(new Option('Choice '+j,j,false,q.key===j));
+        select.onchange = () => q.key=Number(select.value);
+        label.append(select);
+        block.append(label);
+      }
       field(block,'Explanation',q.explanation,2000,v => q.explanation=v,3);
       section.append(block);
     });
@@ -82,7 +117,8 @@
     event.preventDefault();
     if (busy) return;
     busy = true;
-    spec = {topic:get('topic').value,level:Number(get('level').value),
+    setFormats();
+    spec = {kinds:[...get('formats').querySelectorAll('select')].map(s=>s.value),topic:get('topic').value,level:Number(get('level').value),
             language:get('language').value,lesson_count:single ? 1 : Number(get('count').value),
             question_count:Number(get('amount').value)};
     lock('brief');

@@ -11,6 +11,7 @@ from django.views.decorators.http import require_http_methods
 
 from ai_core import authoring as ai
 from ai_core.client import DraftError
+from .ai_exercises import checked_form
 from .models import Course, Lesson
 
 
@@ -23,7 +24,7 @@ def count(n, maximum):
 @transaction.atomic
 def save_drafts(user, course, data, spec):
     raw = ai.items(data["lessons"], spec["lesson_count"], "lessons")
-    lessons = [ai.lesson(item, spec["question_count"]) for item in raw]
+    lessons = [ai.lesson(item, spec["question_count"], spec["kinds"]) for item in raw]
     ai.distinct([item["title"] for item in lessons], "lesson titles")
     if course:
         course = get_object_or_404(Course.objects.select_for_update(), pk=course.pk, teacher=user)
@@ -36,6 +37,9 @@ def save_drafts(user, course, data, spec):
         lesson = Lesson.objects.create(course=course, position=position, title=item["title"],
                                        content=item["content"], difficulty=spec["level"])
         for q in item["questions"]:
+            if "kind" in q:
+                checked_form(q, lesson).save()
+                continue
             question = lesson.questions.create(prompt=q["prompt"], explanation=q["explanation"])
             for index, label in enumerate(q["choices"], 1):
                 question.choices.create(text=label, correct=index == q["key"])
@@ -57,6 +61,10 @@ def generate(request, pk=None):
                 "language": ai.text(data["language"], 32, "language"),
                 "lesson_count": 1 if course else count(data["lesson_count"], 6),
                 "question_count": count(data["question_count"], 5)}
+        spec["kinds"] = ai.items(data.get("kinds", ["MCQ"] * spec["question_count"]),
+                                 spec["question_count"], "question formats")
+        if any(k not in ("MCQ", *ai.FIELDS) for k in spec["kinds"]):
+            raise ValueError("Unknown question format.")
         if spec["language"] not in ("English", "Persian"):
             raise ValueError("Choose English or Persian.")
         if action == "save":
@@ -74,6 +82,12 @@ def generate(request, pk=None):
                 spec["lesson_number"] = count(data["number"], spec["lesson_count"])
                 spec["lesson_title"] = spec["topics"][spec["lesson_number"] - 1]
             result = ai.generate("lesson", spec)
+            try:
+                for q in result["questions"]:
+                    if "kind" in q:
+                        checked_form(q)
+            except ValueError as exc:
+                raise DraftError(f"Invalid AI draft. {exc}") from exc
             if not course:
                 result["title"] = spec["lesson_title"]
             return JsonResponse(result)

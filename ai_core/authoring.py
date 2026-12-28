@@ -33,7 +33,27 @@ def outline(data, count):
     }
 
 
-def question(data):
+FIELDS = {"FILL_BLANK": ("bank", "sentence"), "CODE_COMPLETION": ("template", "keys"),
+          "CODING": ("starter_code", "stdin_0", "stdout_0", "stdin_1", "stdout_1",
+                     "stdin_2", "stdout_2", "stdin_3", "stdout_3")}
+
+
+def exercise_prompt():
+    return Path(__file__).with_name("prompts").joinpath("exercises_v1.txt").read_text("utf8")
+
+
+def question(data, kind="MCQ"):
+    if not isinstance(data, dict) or data.get("kind", "MCQ") != kind:
+        raise ValueError("Question format does not match the request.")
+    if kind != "MCQ":
+        result = {"kind": kind}
+        for key in ("prompt", "explanation", *FIELDS[kind]):
+            value = data.get(key, "")
+            if not isinstance(value, str) or "\0" in value:
+                raise ValueError("Invalid exercise field.")
+            value.encode("utf8")
+            result[key] = value
+        return result
     choices = distinct([text(c, 240, "choice") for c in items(data["choices"], 4, "choices")],
                        "choices")
     if any("\n" in c or "\r" in c for c in choices):
@@ -45,8 +65,10 @@ def question(data):
             "key": key, "explanation": text(data["explanation"], 2000, "explanation")}
 
 
-def lesson(data, count):
-    questions = [question(q) for q in items(data["questions"], count, "quiz questions")]
+def lesson(data, count, kinds=None):
+    kinds = kinds or ["MCQ"] * count
+    questions = [question(q, kind) for q, kind in
+                 zip(items(data["questions"], count, "quiz questions"), kinds, strict=True)]
     distinct([q["prompt"] for q in questions], "questions")
     return {"title": text(data["title"], 120, "lesson title"),
             "content": text(data["content"], 12000, "lesson content"), "questions": questions}
@@ -54,16 +76,23 @@ def lesson(data, count):
 
 def generate(kind, context):
     prompt = Path(__file__).with_name("prompts").joinpath(f"{kind}_v1.txt").read_text("utf8")
+    mixed = kind == "lesson" and any(k != "MCQ" for k in context.get("kinds", []))
+    if mixed:
+        prompt = prompt.split("Return ONLY")[0] + """
+Return one JSON object with title, content and questions. Write Markdown content under 350
+words including an objective, explanation, fenced Python example with output and a task.
+Return distinct questions in the exact order specified by kinds, one per entry.
+""" + exercise_prompt()
     try:
         raw = complete([{"role": "system", "content": prompt},
                         {"role": "user", "content": json.dumps(context, ensure_ascii=False)}],
-                       max_tokens=600 if kind == "outline" else 3500)
+                       max_tokens=600 if kind == "outline" else (5500 if mixed else 3500))
         if not isinstance(raw, str):
             raise ValueError
         raw = re.sub(r"^\s*```(?:json)?\s*|\s*```\s*$", "", raw, flags=re.I)
         data = json.loads(raw)
         if kind == "outline":
             return outline(data, context["lesson_count"])
-        return lesson(data, context["question_count"])
+        return lesson(data, context["question_count"], context.get("kinds"))
     except (KeyError, TypeError, ValueError, IndexError, RecursionError):
         raise DraftError("AI returned an incomplete or invalid draft. Retry or simplify the instructions.") from None
