@@ -14,7 +14,7 @@
 {% for q in lesson.questions %}<fieldset><legend>{{ q.prompt }}</legend>
 {% include "tutor/question_button.html" with question=q %}
 {% if q.kind == "CODING" %}
-{% include "courses/program.html" with examples=q.examples starter=q.starter_code %}
+{% include "courses/program.html" with examples=q.examples starter=q.starter_code learner_run=True %}
 {% elif q.kind == "FILL_BLANK" or q.kind == "CODE_COMPLETION" %}
 {% if q.feedback %}<p>Previous attempt</p><ol class="blank-feedback">{% for answer,ok in q.feedback %}<li>{{ answer }} · {% if ok %}Correct{% else %}Try again{% endif %}</li>{% endfor %}</ol>{% endif %}
 {% include "courses/blanks.html" with segments=q.segments options=q.options %}

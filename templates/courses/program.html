@@ -10,6 +10,10 @@
 <label>Input for this run
 <textarea class="stdin" rows="2" maxlength="1024" placeholder="One line per input() call">{% for case in examples %}{% if forloop.first and not case.hidden %}{{ case.stdin }}{% endif %}{% endfor %}</textarea></label>
 <div class="actions"><button type="button" class="run">▶ Run Python</button><span>Practice run · no XP</span></div>
+{% if learner_run %}
+<button type="button" class="pq-context debug" data-mode="debug" data-question="{{ q.id }}" data-label="{{ q.prompt|truncatechars:70 }}" disabled>Debug with AI</button>
+<p>Run first. Sending a debug message saves this run in chat and shares your code, input and result with the AI provider. Leave out secrets.</p>
+{% endif %}
 <pre class="console" role="status" aria-live="polite">Output will appear here.</pre>
 <p>Use basic Python and math. Files, network and some imports are unavailable. Submit to check all tests. Asking AI to review shares submitted code with the AI provider.</p>
 </div>

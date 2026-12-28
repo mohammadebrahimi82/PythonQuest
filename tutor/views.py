@@ -3,6 +3,8 @@ import time
 
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
+from django.core.signing import BadSignature
+from learning.debug import read_run
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 from django.views.decorators.cache import never_cache
@@ -76,6 +78,13 @@ def chat_api(request):
                                 lesson_id=identifier(data.get("lesson")),
                                 question_id=identifier(data.get("question")),
                                 attempt_id=identifier(data.get("attempt")))
+        if "debug" in data:
+            if pk or not chat.question_id or not chat.lesson_id or chat.attempt_id:
+                raise ValueError
+            try:
+                chat.debug_run = read_run(data["debug"], request.user.pk, chat.question_id)
+            except (BadSignature, ValueError):
+                return JsonResponse({"error": "Run the program again and reopen Debug with AI."}, status=400)
     except (ValueError, RecursionError):
         return JsonResponse({"error": "Send 1–1,500 characters and valid IDs."}, status=400)
     ctx = context_for(chat)

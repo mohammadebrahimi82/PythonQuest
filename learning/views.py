@@ -3,6 +3,7 @@ from django.core.exceptions import ValidationError
 from django.http import HttpResponse, HttpResponseBadRequest, JsonResponse
 from django.core.cache import cache
 from .runner import execute
+from .debug import receipt
 from django.shortcuts import render, redirect
 from django.views.decorators.http import require_http_methods
 from courses.blanks import grade_blanks
@@ -74,7 +75,13 @@ def run_python(request):
     if over_limit(key, 30):
         return JsonResponse({"ok": False, "output": "Wait a minute before running again."}, status=429)
     try:
-        ok, output = execute(request.POST.get("source"), request.POST.get("stdin", ""))
+        source = request.POST.get("source")
+        stdin = request.POST.get("stdin", "")
+        ok, output = execute(source, stdin)
     except ValidationError as exc:
         return JsonResponse({"ok": False, "output": exc.messages[0]}, status=400)
-    return JsonResponse({"ok": ok, "output": output})
+    result = {"ok": ok, "output": output}
+    question = request.POST.get("question", "")
+    if question.isascii() and question.isdigit() and len(question) <= 19:
+        result["debug"] = receipt(request.user.pk, int(question), source, stdin, ok, output)
+    return JsonResponse(result)

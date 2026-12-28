@@ -39,6 +39,13 @@ def context_for(chat):
         ctx.update(mode="summary", score=[attempt.correct, attempt.total])
     if chat.question_id:
         question = get_object_or_404(lesson.questions, pk=chat.question_id)
+        if chat.debug_run:
+            if question.kind != QuestionKind.CODING or attempt:
+                raise Http404
+            ctx.update(mode="debug", question=question.prompt[:1500], run=chat.debug_run,
+                       examples=[{"stdin": t["stdin"], "stdout": t["stdout"]}
+                                 for t in question.spec["tests"] if not t["hidden"]])
+            return ctx
         if question.kind == QuestionKind.CODING:
             ctx.update(mode="hint", question=question.prompt[:1500],
                        starter=question.spec["starter_code"][:2000])
@@ -103,7 +110,37 @@ def reply(chat, ctx, message):
         answer.encode("utf8")
         return "ai", answer.strip()
     except (DraftError, OSError, ValueError, TypeError, AttributeError, IndexError, KeyError, RecursionError):
+        if ctx["mode"] == "debug":
+            return "fallback", debug_tip(ctx, persian)
         if ctx["mode"] == "review":
             return "fallback", ctx["explanation"]
         return "fallback", ("مثال را خط به خط بررسی کن و مقدار هر متغیر را یادداشت کن."
                             if persian else "Trace the example one line at a time. Write down what changes at each step.")
+
+
+def debug_tip(ctx, persian):
+    run = ctx["run"]
+    output = run["output"]
+    if not run["ok"]:
+        tips = [
+            ("SyntaxError", "Check the colon, parentheses and indentation near each block.",
+             "دونقطه، پرانتزها و تورفتگی هر بلوک را بررسی کن."),
+            ("NameError", "Check spelling and whether each variable is defined before use.",
+             "املای نام متغیرها و تعریف آن‌ها قبل از استفاده را بررسی کن."),
+            ("ZeroDivisionError", "Trace the divisor. When can it become zero?",
+             "مقدار مقسوم‌علیه را دنبال کن. چه زمانی صفر می‌شود؟"),
+            ("Execution limit", "Check that each loop moves toward its stopping condition.",
+             "بررسی کن که هر تکرار حلقه به شرط پایان نزدیک شود."),
+            ("EOFError", "Supply one line of input for each input() call.",
+             "برای هر فراخوانی input() یک خط ورودی بده."),
+            ("ValueError", "Check the input format and any conversions to numbers.",
+             "قالب ورودی و تبدیل آن به عدد را بررسی کن."),
+        ]
+        for marker, english, fa in tips:
+            if marker in output:
+                return fa if persian else english
+        return "نوع خطا و خط مشخص‌شده را بررسی کن." if persian else "Check the reported error and trace the failing expression."
+    if not output:
+        return "آیا دستور print اجرا می‌شود؟" if persian else "Does execution reach a print() call?"
+    return ("خروجی را با نمونه مقایسه کن. ورودی و فاصله‌ها را بررسی کن." if persian else
+            "Try the public example input and compare the output line by line, including spaces.")

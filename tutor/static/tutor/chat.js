@@ -5,7 +5,7 @@
   const chips = byId('chips'), status = byId('status'), topic = byId('topic');
   const lesson = Number(panel.dataset.lesson) || null;
   const base = {lesson, mode: lesson ? 'lesson' : 'general', label: panel.dataset.title};
-  const labels = {general:'Programming', lesson:'Lesson', hint:'Hint only', review:'Last answer', summary:'Quiz review'};
+  const labels = {debug:'Debug run', general:'Programming', lesson:'Lesson', hint:'Hint only', review:'Last answer', summary:'Quiz review'};
   let scope = base, chatId = null, busy = false, inHistory = false, returnTo = launcher;
 
   function node(tag, text, cls) {
@@ -40,6 +40,7 @@
     topic.title = topic.textContent;
     chips.replaceChildren();
     const prompts = {
+      debug:['Explain this result','Where should I look first?','یک راهنمایی بده'],
       general:['Explain a concept','Show a Python example'],
       lesson:['Explain simply','Trace the code','Another example'],
       hint:['Give me a hint','What should I check first?'],
@@ -61,6 +62,7 @@
     setTopic();
     status.textContent = input.value = '';
     const intro = {
+      debug:'Ask about this run. Sending saves and shares its code, input and result. For updated code, run again and reopen Debug with AI.',
       hint:'I can guide your reasoning without seeing the answer key.',
       review:'Ask about your last submitted choice, even if you got it right.',
       summary:'Ask about your score, mistakes or what to practice next.',
@@ -162,8 +164,10 @@
       log.append(pending);
       log.scrollTop = log.scrollHeight;
       try {
+        if (!chatId && scope.mode === 'debug' && scope.debug !== scope.button.dataset.receipt)
+          throw Error('Your code or run changed. Run again and reopen Debug with AI.');
         const payload = chatId ? {id:chatId,message} :
-          {lesson:scope.lesson,question:scope.question,attempt:scope.attempt,message};
+          {lesson:scope.lesson,question:scope.question,attempt:scope.attempt,debug:scope.debug,message};
         const data = await request('',{...payload,level:byId('level').value});
         chatId = data.id;
         input.value = '';
@@ -188,7 +192,7 @@
     b.onclick = () => {
       open(b);
       if (busy) return;
-      start({lesson,mode:b.dataset.mode,label:b.dataset.label || base.label,
+      start({lesson,debug:b.dataset.receipt,button:b,mode:b.dataset.mode,label:b.dataset.label || base.label,
              question:Number(b.dataset.question)||null,attempt:Number(b.dataset.attempt)||null});
     };
   }

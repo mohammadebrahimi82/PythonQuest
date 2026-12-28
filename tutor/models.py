@@ -7,6 +7,7 @@ class Conversation(models.Model):
     lesson = models.ForeignKey("courses.Lesson", null=True, on_delete=models.CASCADE)
     question = models.ForeignKey("courses.Question", null=True, on_delete=models.CASCADE)
     attempt = models.ForeignKey("learning.Attempt", null=True, on_delete=models.CASCADE)
+    debug_run = models.JSONField(default=dict, blank=True)
     title = models.CharField(max_length=80)
     updated = models.DateTimeField(auto_now=True)
 
