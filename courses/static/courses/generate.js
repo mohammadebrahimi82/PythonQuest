@@ -55,6 +55,7 @@
     el.oninput = () => update(el.value);
     wrapper.append(el);
     parent.append(wrapper);
+    return el;
   }
   function showDraft(item) {
     const section = document.createElement('section');
@@ -90,10 +91,28 @@
         edit('keys','Answers · one line per blank, separate alternatives with | surrounded by spaces',6000,4);
       } else if (q.kind === 'CODING') {
         edit('starter_code','Starter code',8000,5,false);
+        const tip = document.createElement('p');
+        tip.textContent = 'Include a public example and at least one private test. Leave both fields empty for unused private tests.';
+        block.append(tip);
         for (let n=0;n<4;n++) {
           const title = n ? 'Private test '+n : 'Public example';
-          edit('stdin_'+n,title+' · input',1024,2,false);
-          edit('stdout_'+n,title+' · expected output',1024,2,n===0);
+          const input = edit('stdin_'+n,title+' · input',1024,2,false);
+          const output = edit('stdout_'+n,title+' · expected output',1024,2,n===0);
+          const issue = document.createElement('p');
+          issue.className = 'error';
+          issue.setAttribute('role','alert');
+          block.append(issue);
+          function validatePair() {
+            const missing = (n === 0 || input.value.trim()) && !output.value.trim();
+            const message = missing ? title+' needs an expected output.' : '';
+            output.setCustomValidity(message);
+            issue.hidden = !missing;
+            issue.textContent = message;
+            if (missing) block.open = true;
+          }
+          input.addEventListener('input', validatePair);
+          output.addEventListener('input', validatePair);
+          validatePair();
         }
       } else {
         q.choices.forEach((choice,j) => field(block,'Choice '+(j+1),choice,240,v => q.choices[j]=v));
@@ -112,6 +131,7 @@
     get('review').hidden = false;
   }
   async function writeLessons() {
+    get('partial').hidden = get('partial').disabled = true;
     while (lessons.length < spec.lesson_count) {
       const number = lessons.length+1;
       notify('Writing lesson '+number+' of '+spec.lesson_count+' and its quiz…');
@@ -119,9 +139,13 @@
       lessons.push(lesson);
       showDraft(lesson);
     }
-    notify('Ready for review. Nothing is published or saved yet.');
+    const missing = get('drafts').querySelector('textarea:invalid');
+    if (missing) {
+      notify('Drafts generated. Complete the highlighted fields before saving.',true);
+      missing.focus();
+    } else notify('Ready for review. Nothing is published or saved yet.');
     get('save').disabled = false;
-    get('notice').scrollIntoView({block:'start'});
+    if (!missing) get('notice').scrollIntoView({block:'start'});
   }
   get('brief').onsubmit = async event => {
     event.preventDefault();
@@ -156,20 +180,29 @@
       if (!lessons.length) lock('plan',false);
       get('write').disabled = false;
       get('write').textContent = 'Retry from lesson '+(lessons.length+1);
-      notify(e.message+' Completed drafts remain in this tab.',true);
+      if (lessons.length) {
+        get('partial').hidden = get('partial').disabled = false;
+        get('partial').textContent = 'Save only the first '+lessons.length+' of '+spec.lesson_count+' lessons';
+      }
+      notify('Lesson '+(lessons.length+1)+' failed. '+e.message+
+        (lessons.length ? ' Retry above or save the completed lessons below.' : ''),true);
     } finally { busy = false; }
   };
   get('review').onsubmit = async event => {
     event.preventDefault();
-    if (busy || lessons.length !== spec.lesson_count) return;
+    const partial = lessons.length < spec.lesson_count;
+    if (busy || !lessons.length || (partial && event.submitter !== get('partial'))) return;
+    if (partial && !confirm('Save only the completed lessons and leave this page? You can add the remaining lessons later.')) return;
     busy = true;
     lock('review');
     try {
-      const result = await request('save',{title:outline?.title, lessons});
+      const result = await request('save',{title:outline?.title, lessons, lesson_count:lessons.length});
       saved = true;
       location.assign(result.url);
     } catch (e) {
       lock('review',false);
+      get('save').disabled = partial;
+      get('partial').disabled = !partial;
       notify(e.message,true);
       get('notice').scrollIntoView();
     } finally { busy = false; }

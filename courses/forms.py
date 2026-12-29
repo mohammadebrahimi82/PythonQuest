@@ -101,10 +101,11 @@ class ProgramForm(forms.Form):
         for i in range(4):
             stdin, stdout = (data.get(f"{key}_{i}", "").replace("\r\n", "\n")
                              for key in ("stdin", "stdout"))
-            if i and not stdin and not stdout:
+            if i and not stdin.strip() and not stdout.strip():
                 continue
             if not stdout.strip():
-                self.add_error(f"stdout_{i}", "Provide the expected output.")
+                self.add_error(f"stdout_{i}", forms.ValidationError(
+                    "Provide the expected output.", code="missing_output"))
             if any(t["stdin"].rstrip("\n") == stdin.rstrip("\n") for t in tests):
                 self.add_error(f"stdin_{i}", "Use different input for each test.")
             tests.append({"stdin": stdin, "stdout": stdout, "hidden": bool(i)})

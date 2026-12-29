@@ -13,12 +13,19 @@ EDITORS = {
 }
 
 
-def checked_form(data, lesson=None):
+def checked_form(data, lesson=None, *, review=False):
     kind = data["kind"]
     editor = EDITORS[kind][0]
     form = editor(data, question=Question(kind=kind, lesson=lesson))
     if not form.is_valid():
-        raise ValueError("Check the exercise. " + next(iter(form.errors.values()))[0])
+        # A missing output is editable in the lesson builder. Saving stays strict.
+        if review and kind == QuestionKind.CODING and all(
+                error.code == "missing_output"
+                for errors in form.errors.as_data().values() for error in errors):
+            return form
+        field = next(iter(form.errors))
+        label = form.fields[field].label if field in form.fields else "Exercise"
+        raise ValueError(f"{label or field} · {form.errors[field][0]}")
     if kind == QuestionKind.CODING and len(form.cleaned_data["spec"]["tests"]) < 2:
         raise ValueError("Include a private test with distinct input.")
     return form

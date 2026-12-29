@@ -36,9 +36,12 @@ def save_drafts(user, course, data, spec):
     for position, item in enumerate(lessons, last + 1):
         lesson = Lesson.objects.create(course=course, position=position, title=item["title"],
                                        content=item["content"], difficulty=spec["level"])
-        for q in item["questions"]:
+        for number, q in enumerate(item["questions"], 1):
             if "kind" in q:
-                checked_form(q, lesson).save()
+                try:
+                    checked_form(q, lesson).save()
+                except ValueError as exc:
+                    raise ValueError(f"Lesson {position-last}, question {number} · {exc}") from exc
                 continue
             question = lesson.questions.create(prompt=q["prompt"], explanation=q["explanation"])
             for index, label in enumerate(q["choices"], 1):
@@ -83,11 +86,11 @@ def generate(request, pk=None):
                 spec["lesson_title"] = spec["topics"][spec["lesson_number"] - 1]
             result = ai.generate("lesson", spec)
             try:
-                for q in result["questions"]:
+                for number, q in enumerate(result["questions"], 1):
                     if "kind" in q:
-                        checked_form(q)
+                        checked_form(q, review=True)
             except ValueError as exc:
-                raise DraftError(f"Invalid AI draft. {exc}") from exc
+                raise DraftError(f"Question {number} · {exc}") from exc
             if not course:
                 result["title"] = spec["lesson_title"]
             return JsonResponse(result)
