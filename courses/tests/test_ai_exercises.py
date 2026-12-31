@@ -72,9 +72,16 @@ class ExerciseDrafts(TestCase):
         self.assertEqual(result["correct"], 4)
 
     @patch("ai_core.authoring.complete")
-    def test_refuse_invalid_provider_cases(self, complete):
+    def test_review_duplicate_inputs_but_refuse_save(self, complete):
         self.raw["questions"][-1]["stdin_1"] = "4"
         complete.return_value = json.dumps(self.raw)
         response = self.client.post(f"/studio/{self.course.pk}/generate/", dict(self.spec, action="lesson"),
                                     content_type="application/json")
-        self.assertEqual(response.status_code, 502)
+        self.assertEqual(response.status_code, 200)
+        draft = response.json()
+        self.assertIn("different input", draft["issues"]["3"])
+        self.assertEqual(complete.call_count, 2)
+        save = self.client.post(f"/studio/{self.course.pk}/generate/",
+                                dict(self.spec, action="save", lessons=[draft]),
+                                content_type="application/json")
+        self.assertEqual(save.status_code, 400)

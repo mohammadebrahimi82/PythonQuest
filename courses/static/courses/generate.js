@@ -72,16 +72,104 @@
     control.addEventListener('invalid', () => { block.open = true; });
     check();
   }
-  function showDraft(item) {
+  function action(parent, title, run) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = title;
+    button.onclick = run;
+    parent.append(button);
+    return button;
+  }
+  function showIssues(section, item) {
+    section.querySelectorAll('details').forEach((block,i) => {
+      const warning = block.querySelector('.problem');
+      warning.textContent = item.issues[i] || '';
+      warning.hidden = !warning.textContent;
+      if (!warning.hidden) block.open = true;
+    });
+  }
+  async function checkLesson(section, item) {
+    const result = await request('check', {lesson:item});
+    item.issues = result.issues;
+    showIssues(section,item);
+    return Object.keys(item.issues).length;
+  }
+  function showDraft(item, previous=null, expanded=-1) {
     const section = document.createElement('section');
-    field(section,'Lesson ' + lessons.length + ' title',item.title,120,v => item.title = v);
+    const number = lessons.indexOf(item)+1;
+    item.removed ||= [];
+    item.issues ||= {};
+    const status = document.createElement('p');
+    status.setAttribute('role','status');
+    status.textContent = [item.notice, item.repaired?.length ?
+      'AI repaired question(s) '+item.repaired.join(', ')+'. Verify the answers before saving.' : '',
+      item.repair_failed ? 'Automatic repair could not resolve everything. Edit or regenerate the flagged questions.' : ''].filter(Boolean).join(' ');
+    section.append(status);
+    field(section,'Lesson ' + number + ' title',item.title,120,v => item.title = v);
     field(section,'Lesson content · Markdown',item.content,12000,v => item.content = v,12);
+    async function run(message, task) {
+      if (busy) return;
+      busy = true;
+      status.textContent = message;
+      status.className = '';
+      const enabled = [...get('review').querySelectorAll('input:enabled,textarea:enabled,select:enabled,button:enabled')];
+      enabled.forEach(el => el.disabled=true);
+      try { await task(); }
+      catch(e) { status.className='error'; status.textContent=e.message; status.scrollIntoView({block:'center'}); }
+      finally { enabled.forEach(el => el.disabled=false); busy=false; }
+    }
+    action(section,'Check questions', () => run('Checking without AI…',async () => {
+      const count = await checkLesson(section,item);
+      status.textContent = count ? 'Questions needing edits: '+count : 'Question fields are valid. Review the answers before saving.';
+    }));
     item.questions.forEach((q,i) => {
       const block = document.createElement('details');
       const summary = document.createElement('summary');
       const prefix = (i+1)+' · '+formats[q.kind || 'MCQ']+' · ';
       summary.textContent = prefix + q.prompt;
-      block.append(summary);
+      block.open = expanded === i;
+      const warning = document.createElement('p');
+      warning.className = 'problem error';
+      warning.setAttribute('role','alert');
+      block.append(summary,warning);
+      block.addEventListener('input', () => {
+        if (!warning.hidden) {
+          warning.hidden=true;
+          delete item.issues[i];
+          status.textContent='Edited. Use Check questions to validate without calling AI.';
+        }
+      });
+      const actions = document.createElement('div');
+      actions.className = 'row';
+      block.append(actions);
+      action(actions,'Regenerate question', () => {
+        if (busy || !confirm('Use one AI request to replace only question '+(i+1)+'? This will replace its edits if successful.')) return;
+        run('Generating a new question…', async () => {
+          const result = await request('regenerate',{lesson:item, number:i+1});
+          item.questions[i] = result.question;
+          delete item.issues[i];
+          item.notice = 'Question '+(i+1)+' replaced. Review the new answer before saving.';
+          item.repaired = [];
+          item.repair_failed = false;
+          showDraft(item,section,i);
+        });
+      });
+      if (item.questions.length > 1) action(actions,'Delete question', () => {
+        if (busy || !confirm('Remove question '+(i+1)+' from this unsaved lesson?')) return;
+        const positions = spec.kinds.map((_,j)=>j).filter(j=>!item.removed.includes(j));
+        item.removed.push(positions[i]);
+        item.questions.splice(i,1);
+        const updated = {};
+        for (let j=0;j<item.questions.length;j++) {
+          const prior = item.issues[j < i ? j : j+1];
+          if (prior) updated[j]=prior;
+        }
+        item.issues=updated;
+        item.repaired=[];
+        item.notice='Question deleted. The remaining questions have been renumbered.';
+        item.repair_failed=false;
+        showDraft(item,section);
+      });
       const prompt = field(block,'Question',q.prompt,1500,v => {
         q.prompt=v;
         summary.textContent=prefix+v;
@@ -141,20 +229,29 @@
         const label = document.createElement('label');
         label.textContent = 'Correct answer';
         const select = document.createElement('select');
+        select.required = true;
+        select.add(new Option('Choose an answer','',false,!q.key));
         for (let j=1;j<=4;j++) select.add(new Option('Choice '+j,j,false,q.key===j));
         select.onchange = () => q.key=Number(select.value);
         label.append(select);
         block.append(label);
+        flagOmission(block, select, 'Correct answer');
       }
       edit('explanation','Explanation',2000,3);
       section.append(block);
     });
-    get('drafts').append(section);
+    showIssues(section,item);
+    if (previous) {
+      previous.replaceWith(section);
+      const target = section.querySelectorAll('details')[expanded] || status;
+      target.scrollIntoView({block:'start'});
+      notify(get('drafts').querySelector(':invalid,.problem:not([hidden])') ? repairNotice : 'Ready for review. Nothing is saved yet.');
+    } else get('drafts').append(section);
     get('review').hidden = false;
   }
   const repairNotice = 'Drafts generated. Complete the highlighted fields before saving.';
   get('drafts').addEventListener('input', () => {
-    if (get('notice').textContent === repairNotice && !get('drafts').querySelector(':invalid'))
+    if (get('notice').textContent === repairNotice && !get('drafts').querySelector(':invalid,.problem:not([hidden])'))
       notify('Ready for review. Nothing is published or saved yet.');
   });
   async function writeLessons() {
@@ -167,19 +264,21 @@
       showDraft(lesson);
     }
     const missing = get('drafts').querySelector('textarea:invalid, select:invalid, input:invalid');
-    if (missing) {
+    const problem = get('drafts').querySelector('.problem:not([hidden])');
+    if (missing || problem) {
       notify(repairNotice,true);
-      missing.focus();
+      if (missing) missing.focus();
+      else problem.scrollIntoView({block:'center'});
     } else notify('Ready for review. Nothing is published or saved yet.');
     get('save').disabled = false;
-    if (!missing) get('notice').scrollIntoView({block:'start'});
+    if (!missing && !problem) get('notice').scrollIntoView({block:'start'});
   }
   get('brief').onsubmit = async event => {
     event.preventDefault();
     if (busy) return;
     busy = true;
     setFormats();
-    spec = {kinds:[...get('formats').querySelectorAll('select')].map(s=>s.value),topic:get('topic').value,level:Number(get('level').value),
+    spec = {auto_repair:get('repair').checked,kinds:[...get('formats').querySelectorAll('select')].map(s=>s.value),topic:get('topic').value,level:Number(get('level').value),
             language:get('language').value,lesson_count:single ? 1 : Number(get('count').value),
             question_count:Number(get('amount').value)};
     lock('brief');
@@ -223,6 +322,10 @@
     busy = true;
     lock('review');
     try {
+      for (const [i,item] of lessons.entries()) {
+        if (await checkLesson(get('drafts').children[i],item))
+          throw Error('Lesson '+(i+1)+' needs corrections. Review the highlighted questions.');
+      }
       const result = await request('save',{title:outline?.title, lessons, lesson_count:lessons.length});
       saved = true;
       location.assign(result.url);

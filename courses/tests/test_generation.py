@@ -71,7 +71,7 @@ class AuthoringTests(TestCase):
         self.ai.assert_called_once()
 
     def test_invalid_and_failed_generation(self):
-        for raw in ["bad JSON", '{"topics":[]}', json.dumps(dict(self.lesson, questions=[]))]:
+        for raw in ["bad JSON", '{"topics":[]}', json.dumps({"questions": []})]:
             self.ai.return_value = raw
             self.assertEqual(self.post("lesson", self.url).status_code, 502)
         self.ai.side_effect = DraftError("Timeout")

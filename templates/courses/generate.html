@@ -14,7 +14,9 @@
 <label>Questions per lesson<input type="number" id="amount" required min="1" max="6" value="3"></label>
 </div>
 <h2>Question types per lesson</h2><div class="settings" id="formats"></div>
-<p class="helptext">The AI provider receives your instructions, settings and {% if course %}course title. Generating a lesson uses one request.{% else %}outline. Generation uses one request for the outline and one per lesson.{% endif %} Charges may apply. Keep private information out.</p>
+<label><input type="checkbox" id="repair" style="width:auto" checked> Automatically repair incomplete questions once per lesson</label>
+<p class="helptext">Repair sends flagged exercises and lesson context in one extra AI request per affected lesson. Each manual regeneration sends the current lesson text and question prompts in one request. Charges may apply.</p>
+<p class="helptext">The AI provider receives your instructions, settings and {% if course %}course title. Initial generation uses one request.{% else %}outline. Initial generation uses one request for the outline and one per lesson.{% endif %} Keep private information out.</p>
 <button id="generate">{% if course %}Generate lesson{% else %}Generate outline{% endif %}</button>
 </section></form>
 <form id="plan" hidden><section>
@@ -34,5 +36,5 @@
 <p><a id="cancel" href="{% if course %}{% url 'studio:course' course.pk %}{% else %}{% url 'studio:index' %}{% endif %}">Back without saving</a></p>
 <noscript>Enable JavaScript for AI authoring or use the manual editor.</noscript>
 </div>
-<script defer src="{% static 'courses/generate.js' %}?v=4"></script>
+<script defer src="{% static 'courses/generate.js' %}?v=5"></script>
 {% endblock %}

@@ -112,7 +112,7 @@ Use **Preview & publish** and then **Approve and publish**. After publication, c
 
 Run `docker compose exec web python manage.py check_ai` inside the project directory. This prints configuration checks for the team's GapGPT setup and sends an HTTPS HEAD request without an API key or lesson. A response such as 401 or 405 confirms an HTTP response was received, even when the endpoint rejects unauthenticated HEAD requests. It does not verify model access or payment status. For other providers, the GapGPT-specific checks may read False.
 
-Generation allows 20 seconds for connection and 60 seconds per response socket operation. Requests are never retried automatically. Keep .env private.
+Generation allows 20 seconds for connection and 60 seconds per response socket operation. Network failures are never retried automatically. Keep .env private.
 
 ## US-05 · Try the learner tutor
 
@@ -130,7 +130,11 @@ The programming-only scope is enforced through instructions and a structured sco
 
 Use the same GapGPT settings as question generation. Open Teacher studio and choose **Generate course with AI**. Describe your goal, set the level and language and request 1–6 lessons with 1–6 questions each. Edit the outline before generating the lessons. Open each question to check the answer key and explanation. Select **Save course as draft**. Preview and publish lessons individually.
 
-For an existing course, **Generate lesson with AI** appends a single draft after the last lesson. Other lessons stay unchanged. The provider receives the brief and course title or outline, without learner records. A course uses one request for the outline and one per lesson. A single lesson uses one request. Retries may incur additional charges.
+For an existing course, **Generate lesson with AI** appends a single draft after the last lesson. Other lessons stay unchanged. The provider receives the brief and course title or outline, without learner records. A course uses one request for the outline and one per lesson. A single lesson uses one request. Automatic repair is enabled by default. When validation flags questions, the builder sends the flagged exercises, validation messages, lesson context and other prompts together in at most one extra request per affected lesson. Uncheck the repair option to skip this request. Failed repairs leave the original editable. Unreadable lesson JSON still requires a retry.
+
+**Check questions** validates edits without using AI. **Regenerate question** requests one replacement of the same type using the current lesson title, up to 8,000 characters of content, topic, settings and question prompts. Failed replacements keep your edits. **Delete question** removes a question from the unsaved lesson. Keep at least one per lesson. Every AI request may incur charges.
+
+To test recovery, ask for an input-and-print lesson with Complete code and Python challenge. Remove all private tests from an input-based challenge. Check the questions, then add a private example with a different input and the expected output. Check again and save. The server validates every exercise before committing changes.
 
 Keep the tab open until saving. If a lesson fails, retry from that lesson in the same tab. Unsaved edits disappear on reload. Check code examples, outputs and factual correctness before publishing.
 

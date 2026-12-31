@@ -12,6 +12,7 @@ from django.views.decorators.http import require_http_methods
 from ai_core import authoring as ai
 from ai_core.client import DraftError
 from .ai_exercises import checked_form
+from .draft_review import issues, regenerate, review
 from .models import Course, Lesson
 
 
@@ -21,10 +22,27 @@ def count(n, maximum):
     return n
 
 
+def remaining_kinds(item, spec):
+    if not isinstance(item, dict):
+        raise ValueError("Expected a lesson.")
+    removed = item.get("removed", [])
+    if (not isinstance(removed, list) or any(type(i) is not int or not 0 <= i < len(spec["kinds"])
+                                            for i in removed)
+            or len(set(removed)) != len(removed) or len(removed) >= len(spec["kinds"])):
+        raise ValueError("Keep at least one question and check the deleted positions.")
+    return [k for i, k in enumerate(spec["kinds"]) if i not in removed]
+
+
 @transaction.atomic
 def save_drafts(user, course, data, spec):
     raw = ai.items(data["lessons"], spec["lesson_count"], "lessons")
-    lessons = [ai.lesson(item, spec["question_count"], spec["kinds"]) for item in raw]
+    lessons = []
+    for number, item in enumerate(raw, 1):
+        kinds = remaining_kinds(item, spec)
+        try:
+            lessons.append(ai.lesson(item, len(kinds), kinds))
+        except ValueError as exc:
+            raise ValueError(f"Lesson {number} · {exc}") from exc
     ai.distinct([item["title"] for item in lessons], "lesson titles")
     if course:
         course = get_object_or_404(Course.objects.select_for_update(), pk=course.pk, teacher=user)
@@ -75,6 +93,16 @@ def generate(request, pk=None):
             messages.success(request, "AI drafts saved privately. Check each quiz before publication.")
             return JsonResponse({"url": reverse("studio:course", args=[saved.pk])})
         spec["level"] = ["beginner", "intermediate", "advanced"][spec["level"] - 1]
+        if action in ("regenerate", "check"):
+            item = data["lesson"]
+            kinds = remaining_kinds(item, spec)
+            questions = ai.items(item["questions"], len(kinds), "questions")
+            if not all(isinstance(q, dict) for q in questions):
+                raise ValueError("Expected question objects.")
+            if action == "check":
+                return JsonResponse({"issues": issues(questions, kinds)})
+            index = count(data["number"], len(kinds)) - 1
+            return JsonResponse({"question": regenerate(spec, item, kinds, index)})
         if action == "outline" and not course:
             return JsonResponse(ai.generate("outline", spec))
         if action == "lesson":
@@ -84,16 +112,8 @@ def generate(request, pk=None):
                 spec.update(ai.outline(data, spec["lesson_count"]))
                 spec["lesson_number"] = count(data["number"], spec["lesson_count"])
                 spec["lesson_title"] = spec["topics"][spec["lesson_number"] - 1]
-            result = ai.generate("lesson", spec)
-            try:
-                for number, q in enumerate(result["questions"], 1):
-                    if "kind" in q:
-                        checked_form(q, review=True)
-            except ValueError as exc:
-                raise DraftError(f"Question {number} · {exc}") from exc
-            if not course:
-                result["title"] = spec["lesson_title"]
-            return JsonResponse(result)
+            raw = ai.generate("lesson", spec)
+            return JsonResponse(review(raw, spec, data.get("auto_repair", True) is True))
     except DraftError as exc:
         return JsonResponse({"error": str(exc)}, status=502)
     except (KeyError, TypeError, IndexError, ValueError, RecursionError) as exc:
