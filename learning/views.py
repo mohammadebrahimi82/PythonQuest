@@ -8,7 +8,7 @@ from django.shortcuts import render, redirect
 from django.views.decorators.http import require_http_methods
 from courses.blanks import grade_blanks
 from courses.question_types import DIRECT_KINDS, GAP_KINDS, QuestionKind, grade_direct
-from courses.services import get_lesson, list_lessons
+from courses.services import get_lesson, lesson_index
 from .models import Attempt
 from .services import submit_quiz
 
@@ -17,7 +17,7 @@ from .services import submit_quiz
 @require_http_methods(["GET", "POST"])
 def home(request, lesson_id=None):
     if lesson_id is None:
-        return render(request, "home.html", {"lessons": list_lessons()})
+        return render(request, "home.html", {"lessons": lesson_index()})
     lesson = get_lesson(lesson_id)
     if request.method == "POST":
         try:

@@ -19,7 +19,29 @@ docker compose exec web python manage.py changepassword demo-learner
 docker compose exec web python manage.py test
 ```
 
-Choose Variables and submit 5 twice. Expect +10 then +0 XP. The demo seed has two visible lessons and one draft. D2 must deliver the separate five-lesson Course 1 described in Sprint-1.md.
+Choose Variables and submit 5 twice. Expect +10 then +0 XP. The demo seed has two visible lessons and one draft. Python Fundamentals is installed separately.
+
+## Course 1 · Python Fundamentals
+
+Use an existing teacher account. On a fresh database, run `docker compose exec web python manage.py create_teacher teacher1` once and keep the generated password.
+
+```powershell
+docker compose exec web python manage.py import_course_1 --teacher teacher1
+```
+
+Review the six drafts in Teacher studio. To publish the bundled material unchanged, run
+
+```powershell
+docker compose exec web python manage.py import_course_1 --teacher teacher1 --publish
+```
+
+Sign in as `demo-learner` and open Python Fundamentals. Each of the five lessons ends with six exercises. The sixth entry is the Number Analyzer challenge. It uses normal lesson grading and rewards. Each blank is scored separately. Run Python checks your example without awarding XP. Submit quiz grades the full exercise set.
+
+The command matches the teacher and course title. Keep both the same when repeating it. Identical imports preserve IDs, progress and publication status. Conflicting edits stop the import. If you customize drafts, publish them individually in Teacher studio. Renaming the course frees its original title for a new copy.
+
+The bundled `content/course_1.json` and tests contain solutions and grading cases. They are visible in this public repository, so use this material for practice. Learner pages only receive public examples before submission. No AI key is required to install or solve the course.
+
+Run `docker compose exec web python manage.py test learning.test_course_1` to verify the import, examples and scoring.
 
 Use docker compose down to stop services. The named PostgreSQL volume persists. Avoid the -v option because it removes stored progress. Redis entries expire after 15 minutes. Chat uses Redis for rate limiting. Leaderboards remain future work.
 

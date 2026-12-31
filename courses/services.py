@@ -15,6 +15,10 @@ def list_lessons():
     return list(visible().values("id", "course_id", "title", "position"))
 
 
+def lesson_index():
+    return visible().values("id", "course_id", "course__title", "title", "position")
+
+
 def public_question(q):
     result = {"id": q.pk, "prompt": q.prompt}
     if q.kind in GAP_KINDS:

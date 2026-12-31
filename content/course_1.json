@@ -1,0 +1,563 @@
+{
+  "title": "Python Fundamentals",
+  "lessons": [
+    {
+      "title": "Introduction to Python",
+      "difficulty": 1,
+      "objective": "Read a short program and print an exact message on one or more lines.",
+      "explanation": "Imagine the welcome screen for a game. First it shows the game title, then it asks you to start. Python is a programming language that lets you write these instructions in a text file. When you run a simple script, Python works through its statements from top to bottom.\n\nThe built-in function `print()` displays a value. Put the value between parentheses. Surround text with matching single or double quotes. Python calls a piece of text a **string**. The quotes mark its boundaries and disappear from the output. Write a number without quotes when you want Python to calculate with it.\n\nEach call to `print()` normally ends with a new line. A `#` outside a string starts a comment. Python ignores the rest of that line, so you can explain an instruction without printing your note.",
+      "examples": [
+        {
+          "title": "A welcome screen",
+          "code": "print(\"PythonQuest\")\nprint(\"Press start\")",
+          "output": "PythonQuest\nPress start"
+        },
+        {
+          "title": "Text and arithmetic",
+          "code": "# Compare the two lines\nprint(\"2 + 3\")\nprint(2 + 3)",
+          "output": "2 + 3\n5"
+        }
+      ],
+      "mistake": "Python distinguishes uppercase from lowercase. Use `print(\"Ready\")` instead of `Print(\"Ready\")`. A missing quote or closing parenthesis can also stop a program before it runs.",
+      "application": "An automated judge checks the exact characters you print. When it asks for a greeting, leave out extra instructions or labels.",
+      "summary": "Write text inside quotes, call functions with parentheses and check each line of output.",
+      "questions": [
+        {
+          "kind": "MCQ",
+          "prompt": "Which line prints the word Ready in Python 3?",
+          "choices": [
+            "print \"Ready\"",
+            "print(\"Ready\")",
+            "echo \"Ready\"",
+            "print(\"Ready\""
+          ],
+          "key": 2,
+          "explanation": "Python 3 calls print with parentheses and uses matching quotes around the text."
+        },
+        {
+          "kind": "TRUE_FALSE",
+          "prompt": "Python treats print and Print as different names.",
+          "answers": "True",
+          "explanation": "Python names are case-sensitive. The built-in function is lowercase."
+        },
+        {
+          "kind": "MCQ",
+          "prompt": "What does print(\"Hello\") display?",
+          "choices": [
+            "\"Hello\"",
+            "print(\"Hello\")",
+            "Hello",
+            "Hello!"
+          ],
+          "key": 3,
+          "explanation": "The quotes delimit the string. They are not part of its contents."
+        },
+        {
+          "kind": "FILL_BLANK",
+          "prompt": "Complete the call that displays Start.",
+          "bank": "\"Start\"\nprint\nPrint\n\"Stop\"",
+          "sentence": "[[2]]([[1]])",
+          "explanation": "Use the lowercase function and the quoted text Start."
+        },
+        {
+          "kind": "CODE_COMPLETION",
+          "prompt": "Type the built-in function name that displays a message.",
+          "template": "[[?]](\"Level 1\")",
+          "keys": "print",
+          "explanation": "The print function sends the message to standard output."
+        },
+        {
+          "kind": "CODING",
+          "prompt": "Print exactly Hello, World! on one line. There is no input. Include the comma, space and exclamation mark.",
+          "starter_code": "# Write one print call below",
+          "tests": [
+            {
+              "stdin": "",
+              "stdout": "Hello, World!",
+              "hidden": false
+            }
+          ],
+          "explanation": "Put the entire greeting inside one pair of quotes and pass it to print."
+        }
+      ]
+    },
+    {
+      "title": "Variables and Data Types",
+      "difficulty": 1,
+      "objective": "Choose a valid name, read input and update a numeric value.",
+      "explanation": "A game needs to remember your score between moves. A **variable** is a name that refers to a value. In `score = 10`, Python evaluates the right side and assigns the result to the name on the left. In `score = score + 5`, it reads the old value before replacing it.\n\nChoose a descriptive name like `player_score`. A name can start with a letter or underscore and can include digits after the first character. Spaces and reserved words such as `if` cannot be used as names.\n\nAn `int` holds a whole number, a `float` represents a number such as 3.5, a `str` holds text and a `bool` holds `True` or `False`. Inspect a value with `type()`. The function `input()` reads one line as text. Use `int(input())` for a whole number or `float(input())` for a decimal.",
+      "examples": [
+        {
+          "title": "Update a score",
+          "code": "score = 10\nscore = score + 5\nprint(score)",
+          "output": "15"
+        },
+        {
+          "title": "Inspect a value",
+          "code": "online = True\nprint(type(online))\nprint(type(\"25\"))",
+          "output": "<class 'bool'>\n<class 'str'>"
+        },
+        {
+          "title": "Convert text to a number",
+          "code": "tickets = \"12\"\nprint(int(tickets) + 2)",
+          "output": "14"
+        }
+      ],
+      "mistake": "Adding 1 to the string `\"20\"` raises a type error. Convert it first with `int(\"20\") + 1`. A value like `\"twenty\"` cannot be converted by int.",
+      "application": "To process a birthday registration, read the age as a number and calculate the age next year. In the exercise editor, put the age in the input box and avoid printing a prompt.",
+      "summary": "Assignment stores a value. The value’s type determines what operations you can perform.",
+      "questions": [
+        {
+          "kind": "MCQ",
+          "prompt": "Which is a valid Python variable name?",
+          "choices": [
+            "2score",
+            "player score",
+            "if",
+            "score_2"
+          ],
+          "key": 4,
+          "explanation": "An underscore is allowed and a digit may appear after the first character."
+        },
+        {
+          "kind": "TRUE_FALSE",
+          "prompt": "The value \"25\" is an integer in Python.",
+          "answers": "False",
+          "explanation": "The quotes make it a string. int(\"25\") produces an integer."
+        },
+        {
+          "kind": "SHORT_TEXT",
+          "prompt": "What is the Python type name for 3.14? Enter the lowercase name.",
+          "answers": "float",
+          "explanation": "A decimal literal such as 3.14 has type float."
+        },
+        {
+          "kind": "FILL_BLANK",
+          "prompt": "Store an integer score of 12 and the text Ada.",
+          "bank": "\"12\"\n12\n\"Ada\"\nTrue",
+          "sentence": "score = [[2]]\nname = [[3]]",
+          "explanation": "Leave the number unquoted and quote the name."
+        },
+        {
+          "kind": "CODE_COMPLETION",
+          "prompt": "Convert the line of input into an integer. Type the conversion function only.",
+          "template": "age = [[?]](input())",
+          "keys": "int",
+          "explanation": "input returns a string. int converts a valid whole-number string."
+        },
+        {
+          "kind": "CODING",
+          "prompt": "Read an integer age from 0 to 120. Print only the age one year later.",
+          "starter_code": "# Read one line, then print the new age",
+          "tests": [
+            {
+              "stdin": "19",
+              "stdout": "20",
+              "hidden": false
+            },
+            {
+              "stdin": "0",
+              "stdout": "1",
+              "hidden": true
+            },
+            {
+              "stdin": "99",
+              "stdout": "100",
+              "hidden": true
+            },
+            {
+              "stdin": "120",
+              "stdout": "121",
+              "hidden": true
+            }
+          ],
+          "explanation": "Convert the input to an integer before adding one."
+        }
+      ]
+    },
+    {
+      "title": "Operators and Expressions",
+      "difficulty": 2,
+      "objective": "Predict the value of an expression and combine arithmetic with comparisons.",
+      "explanation": "Suppose you have 17 points and each extra life costs 5. How many lives can you buy, and how many points remain? The operators `//` and `%` answer those questions. For positive integers, floor division counts complete groups and the remainder counts what is left.\n\nUse `+`, `-`, `*` and `/` for addition, subtraction, multiplication and ordinary division. Use `**` for powers. Python handles powers before multiplication and division, then addition and subtraction. Parentheses make the intended order clear.\n\nComparisons such as `==`, `!=`, `<`, `<=`, `>` and `>=` return a Boolean. For Boolean conditions, `and` requires both to be true, `or` requires at least one, and `not` reverses the result. Evaluate the comparisons first when tracing a combined condition.",
+      "examples": [
+        {
+          "title": "Buy extra lives",
+          "code": "points = 17\nprint(points // 5)\nprint(points % 5)",
+          "output": "3\n2"
+        },
+        {
+          "title": "Change the order",
+          "code": "print(2 + 3 ** 2)\nprint((2 + 3) ** 2)",
+          "output": "11\n25"
+        },
+        {
+          "title": "Check two conditions",
+          "code": "score = 75\nprint(score >= 60 and score < 90)",
+          "output": "True"
+        }
+      ],
+      "mistake": "Use `=` to assign a value and `==` to compare two values. For example, `score = 5` stores five and `score == 5` checks it.",
+      "application": "For a rectangular garden, multiply width by height to find the area. To price a fence, add the two side lengths and double the sum.",
+      "summary": "Choose the operator that matches the question. Use parentheses when a calculation depends on a sum.",
+      "questions": [
+        {
+          "kind": "MCQ",
+          "prompt": "What is the value of 2 + 3 * 4?",
+          "choices": [
+            "14",
+            "20",
+            "24",
+            "9"
+          ],
+          "key": 1,
+          "explanation": "Multiplication comes first. Three times four is twelve, then add two."
+        },
+        {
+          "kind": "MCQ",
+          "prompt": "What does print(7 != 7) display?",
+          "choices": [
+            "7",
+            "True",
+            "0",
+            "False"
+          ],
+          "key": 4,
+          "explanation": "The two values are equal, so the inequality test is false."
+        },
+        {
+          "kind": "TRUE_FALSE",
+          "prompt": "The expression (8 > 3) and (2 == 5) evaluates to True.",
+          "answers": "False",
+          "explanation": "The second comparison is false. Both must hold for and."
+        },
+        {
+          "kind": "FILL_BLANK",
+          "prompt": "Find the number of complete groups of 4 and the leftover items.",
+          "bank": "%\n/\n//\n**",
+          "sentence": "groups = 19 [[3]] 4\nleft = 19 [[1]] 4",
+          "explanation": "Floor division gives four groups and the remainder is three."
+        },
+        {
+          "kind": "CODE_COMPLETION",
+          "prompt": "Type the operator that gives the remainder when dividing 23 by 5.",
+          "template": "print(23 [[?]] 5)",
+          "keys": "%",
+          "explanation": "The modulo operator returns 3 for 23 % 5."
+        },
+        {
+          "kind": "CODING",
+          "prompt": "Read width and height as positive integers on separate lines. Print the area first and the perimeter second, one integer per line.",
+          "starter_code": "width = int(input())\nheight = int(input())\n# Print two results",
+          "tests": [
+            {
+              "stdin": "3\n5",
+              "stdout": "15\n16",
+              "hidden": false
+            },
+            {
+              "stdin": "1\n1",
+              "stdout": "1\n4",
+              "hidden": true
+            },
+            {
+              "stdin": "10\n2",
+              "stdout": "20\n24",
+              "hidden": true
+            },
+            {
+              "stdin": "6\n6",
+              "stdout": "36\n24",
+              "hidden": true
+            }
+          ],
+          "explanation": "Area is width times height. Perimeter is twice the sum of width and height."
+        }
+      ]
+    },
+    {
+      "title": "Conditional Statements",
+      "difficulty": 2,
+      "objective": "Choose a branch based on a comparison and handle boundary values.",
+      "explanation": "A game gives a gold medal for 90 points or more and a silver medal for at least 70. What should happen at exactly 90? An `if` statement checks a condition. End the line with a colon and indent the instructions that belong to that branch by four spaces.\n\nUse `elif` for another condition and `else` for everything left over. Python runs the first matching branch in the chain and skips the rest. Check the highest threshold first so that a gold score does not earn silver by accident.\n\nCombine requirements with `and`. When a second decision only makes sense inside the first, nest another `if` one indentation level deeper. To keep a running maximum, use separate checks so every new value gets a chance to replace it.",
+      "examples": [
+        {
+          "title": "Award a medal",
+          "code": "score = 90\nif score >= 90:\n    print(\"Gold\")\nelif score >= 70:\n    print(\"Silver\")\nelse:\n    print(\"Practice\")",
+          "output": "Gold"
+        },
+        {
+          "title": "Check access",
+          "code": "level = 4\nhas_key = True\nif level >= 3 and has_key:\n    print(\"Open\")",
+          "output": "Open"
+        },
+        {
+          "title": "Check a bonus inside a win",
+          "code": "won = True\nlives = 2\nif won:\n    print(\"Win\")\n    if lives > 1:\n        print(\"Bonus\")",
+          "output": "Win\nBonus"
+        }
+      ],
+      "mistake": "The comparison `score > 90` leaves out 90. Use `>=` when the boundary counts. Keep `else` aligned with its `if`.",
+      "application": "A ticket machine checks age to select a fare. Test the ages immediately below, at and above each cutoff.",
+      "summary": "Use a chain for mutually exclusive outcomes and separate checks when several actions may apply.",
+      "questions": [
+        {
+          "kind": "MCQ",
+          "prompt": "Using the medal rules above, what does a score of 70 earn?",
+          "choices": [
+            "Practice",
+            "Gold",
+            "Silver",
+            "Both medals"
+          ],
+          "key": 3,
+          "explanation": "70 misses the gold cutoff and meets the silver cutoff."
+        },
+        {
+          "kind": "TRUE_FALSE",
+          "prompt": "Indentation determines which instructions belong to an if block.",
+          "answers": "True",
+          "explanation": "The indented lines form the body of the branch."
+        },
+        {
+          "kind": "FILL_BLANK",
+          "prompt": "Choose the keywords to print Pass for 50 or more and Retry otherwise.",
+          "bank": "else\nwhile\nif\nelif",
+          "sentence": "[[3]] score >= 50:\n    print(\"Pass\")\n[[1]]:\n    print(\"Retry\")",
+          "explanation": "Start with if and use else for the remaining scores."
+        },
+        {
+          "kind": "CODE_COMPLETION",
+          "prompt": "Enter one comparison operator so that 18 is the minimum allowed age.",
+          "template": "if age [[?]] 18:\n    print(\"Allowed\")",
+          "keys": ">=",
+          "explanation": "Greater than or equal includes the boundary age."
+        },
+        {
+          "kind": "CODING",
+          "prompt": "Read one integer. Print Even if divisible by 2 and Odd otherwise. Use the capitalization shown.",
+          "starter_code": "n = int(input())\n# Check the remainder",
+          "tests": [
+            {
+              "stdin": "8",
+              "stdout": "Even",
+              "hidden": false
+            },
+            {
+              "stdin": "0",
+              "stdout": "Even",
+              "hidden": true
+            },
+            {
+              "stdin": "-3",
+              "stdout": "Odd",
+              "hidden": true
+            },
+            {
+              "stdin": "17",
+              "stdout": "Odd",
+              "hidden": true
+            }
+          ],
+          "explanation": "An even number leaves a remainder of zero when divided by two. This includes zero."
+        },
+        {
+          "kind": "CODING",
+          "prompt": "Read three integers on separate lines. Print the largest value once, even when two or three values tie.",
+          "starter_code": "a = int(input())\nb = int(input())\nc = int(input())",
+          "tests": [
+            {
+              "stdin": "3\n7\n2",
+              "stdout": "7",
+              "hidden": false
+            },
+            {
+              "stdin": "-2\n-9\n-4",
+              "stdout": "-2",
+              "hidden": true
+            },
+            {
+              "stdin": "5\n5\n1",
+              "stdout": "5",
+              "hidden": true
+            },
+            {
+              "stdin": "1\n3\n6",
+              "stdout": "6",
+              "hidden": true
+            }
+          ],
+          "explanation": "Start with the first number and compare each remaining value with the largest so far."
+        }
+      ]
+    },
+    {
+      "title": "Loops",
+      "difficulty": 3,
+      "objective": "Repeat instructions, skip or stop iterations and accumulate a total.",
+      "explanation": "Suppose a player earns points on every turn. A `for` loop lets you update the score once per turn without copying the same line. The expression `range(4)` supplies 0, 1, 2 and 3. In `range(start, stop, step)` the first value is included, the stop is excluded and the step controls the change. The default step is one.\n\nA counter tracks how many times something happens. An accumulator keeps a running result. Set each up before the loop. The shorthand `total += value` means `total = total + value`.\n\nUse `while` to repeat as long as a condition stays true. Change a value so the loop can finish. Inside either kind of loop, `continue` skips the rest of this iteration and `break` exits the loop immediately.",
+      "examples": [
+        {
+          "title": "Visit alternating levels",
+          "code": "for level in range(2, 7, 2):\n    print(level)",
+          "output": "2\n4\n6"
+        },
+        {
+          "title": "Count down and accumulate",
+          "code": "turns = 3\ntotal = 0\nwhile turns > 0:\n    total += 5\n    turns -= 1\nprint(total)",
+          "output": "15"
+        },
+        {
+          "title": "Skip 2 and stop at 4",
+          "code": "for n in range(1, 6):\n    if n == 2:\n        continue\n    if n == 4:\n        break\n    print(n)",
+          "output": "1\n3"
+        }
+      ],
+      "mistake": "If you forget `turns -= 1`, the countdown never ends. Update the counter before any path that could skip the update.",
+      "application": "A pedometer adds each hour’s steps to the daily total. Reset the total once at the start of the day.",
+      "summary": "Pick the loop, set the initial values, update them inside the loop and print the final result after it.",
+      "questions": [
+        {
+          "kind": "MCQ",
+          "prompt": "Which values does range(1, 6, 2) produce?",
+          "choices": [
+            "1, 3, 5",
+            "1, 3, 5, 6",
+            "2, 4, 6",
+            "1, 2, 3, 4, 5"
+          ],
+          "key": 1,
+          "explanation": "Start at one, advance by two and stop before six."
+        },
+        {
+          "kind": "FILL_BLANK",
+          "prompt": "Print the integers from 2 through 5 inclusive.",
+          "bank": "1\n5\n6\n2",
+          "sentence": "for i in range([[4]], [[3]]):\n    print(i)",
+          "explanation": "Start at two and stop before six."
+        },
+        {
+          "kind": "FILL_BLANK",
+          "prompt": "Skip 3 and stop completely at 7.",
+          "bank": "break\npass\ncontinue",
+          "sentence": "for i in range(10):\n    if i == 3:\n        [[3]]\n    if i == 7:\n        [[1]]\n    print(i)",
+          "explanation": "Continue skips one iteration. Break leaves the loop."
+        },
+        {
+          "kind": "CODE_COMPLETION",
+          "prompt": "Enter the strict greater-than operator to stop when lives reaches zero.",
+          "template": "lives = 3\nwhile lives [[?]] 0:\n    lives -= 1",
+          "keys": ">",
+          "explanation": "The condition becomes false at zero."
+        },
+        {
+          "kind": "CODING",
+          "prompt": "Read an integer N from 1 to 100. Print every integer from 1 through N, one per line.",
+          "starter_code": "n = int(input())\n# Print inside the loop",
+          "tests": [
+            {
+              "stdin": "3",
+              "stdout": "1\n2\n3",
+              "hidden": false
+            },
+            {
+              "stdin": "1",
+              "stdout": "1",
+              "hidden": true
+            },
+            {
+              "stdin": "5",
+              "stdout": "1\n2\n3\n4\n5",
+              "hidden": true
+            },
+            {
+              "stdin": "2",
+              "stdout": "1\n2",
+              "hidden": true
+            }
+          ],
+          "explanation": "Use range(1, n + 1) because the stop value is excluded."
+        },
+        {
+          "kind": "CODING",
+          "prompt": "Read an integer N from 0 to 100. Print the sum of the integers from 1 through N. For zero print 0.",
+          "starter_code": "n = int(input())\ntotal = 0",
+          "tests": [
+            {
+              "stdin": "4",
+              "stdout": "10",
+              "hidden": false
+            },
+            {
+              "stdin": "0",
+              "stdout": "0",
+              "hidden": true
+            },
+            {
+              "stdin": "1",
+              "stdout": "1",
+              "hidden": true
+            },
+            {
+              "stdin": "100",
+              "stdout": "5050",
+              "hidden": true
+            }
+          ],
+          "explanation": "Start at zero, add each value and print once after the loop."
+        }
+      ]
+    },
+    {
+      "title": "Final Boss — Number Analyzer",
+      "difficulty": 3,
+      "objective": "Combine input, comparisons, arithmetic and loops in a single program.",
+      "explanation": "Your team recorded a score change for every round. Some rounds lost points. Can you summarize the entire match in one pass? The first line tells you how many rounds to read. It does not count as a score.\n\nTrack the largest and smallest scores seen so far, a running sum and a counter for even values. Use the first score to establish both extremes. If you process it separately, remember to include it in the sum and parity check and read only the remaining scores in the loop.\n\nTrace your program with one round, repeated values and a match where every score is negative. Print the four results only after processing the last round.",
+      "examples": [
+        {
+          "title": "Trace two changes",
+          "code": "first = -4\nsecond = 3\ntotal = first + second\nprint(total)",
+          "output": "-1"
+        },
+        {
+          "title": "Count repeated even values",
+          "code": "count = 0\nfor turn in range(3):\n    score = -2\n    if score % 2 == 0:\n        count += 1\nprint(count)",
+          "output": "3"
+        }
+      ],
+      "mistake": "Starting the largest score at zero fails when all scores are negative. Start with a real score.",
+      "application": "A coach can use this report to compare a team’s best and worst rounds with its overall result.",
+      "summary": "Read exactly N scores. Check the order of the four output lines and leave out labels.",
+      "questions": [
+        {
+          "kind": "CODING",
+          "prompt": "Read N (1 to 100), then N integers, each on a separate line. Print four lines in order, with no labels. Print the maximum, the minimum, the sum and the count of even integers. Count duplicates separately. Zero is even.",
+          "starter_code": "n = int(input())\n# Read the scores, then print four lines",
+          "tests": [
+            {
+              "stdin": "5\n3\n8\n2\n7\n4",
+              "stdout": "8\n2\n24\n3",
+              "hidden": false
+            },
+            {
+              "stdin": "1\n0",
+              "stdout": "0\n0\n0\n1",
+              "hidden": true
+            },
+            {
+              "stdin": "4\n-6\n-1\n-4\n-7",
+              "stdout": "-1\n-7\n-18\n2",
+              "hidden": true
+            },
+            {
+              "stdin": "5\n4\n4\n-3\n0\n4",
+              "stdout": "4\n-3\n9\n4",
+              "hidden": true
+            }
+          ],
+          "explanation": "Compare each score against both extremes, add it to the sum and count it if its remainder modulo two is zero."
+        }
+      ]
+    }
+  ]
+}

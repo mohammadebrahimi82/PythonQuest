@@ -24,7 +24,11 @@
 </fieldset>{% endfor %}<button>Submit quiz</button></form>
 {% else %}
 <h1>Published lessons</h1>
-{% for item in lessons %}<p>{{ item.position }} · <a href="{% url 'lesson' item.id %}">{{ item.title }}</a></p>{% empty %}No published lessons yet.{% endfor %}
+{% regroup lessons by course_id as courses %}
+{% for course in courses %}
+<h2>{{ course.list.0.course__title }}</h2>
+{% for item in course.list %}<p>{{ item.position }} · <a href="{% url 'lesson' item.id %}">{{ item.title }}</a></p>{% endfor %}
+{% empty %}No published lessons yet.{% endfor %}
 {% endif %}
 {% include "tutor/chat_widget.html" %}
 {% endblock %}

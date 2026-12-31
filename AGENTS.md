@@ -14,7 +14,7 @@ Each developer owns their own app migrations. Coordinate shared edits through a 
 
 ## Required D2 deliverable
 
-D2 must create Course 1, Python Fundamentals, and all five lessons in Sprint-1.md. Cover Introduction to Python, Variables and Data Types, Operators, Conditional Statements and Loops in order. Each lesson needs an objective, explanation, examples with expected output and five reviewed four-choice questions. D2 owns the JSON and repeatable Django import command under learning/. D1 owns the authoring interface and reviews the answer keys. The demo seed is separate. No need to wait for US-07.
+D2 must create Course 1, Python Fundamentals, and all five lessons in Sprint-1.md. Cover Introduction to Python, Variables and Data Types, Operators, Conditional Statements and Loops in order. Each lesson needs an objective, explanation, examples with expected output and six mixed exercises. Add Number Analyzer as a sixth entry with one coding challenge. D2 owns the JSON and repeatable Django import command under learning/. D1 owns the authoring interface and reviews the answer keys. The demo seed is separate. No need to wait for US-07.
 
 Run docker compose up --build. In another terminal run docker compose exec web python manage.py test. PostgreSQL stores durable data. Redis is disposable. Only cache non-personalized validated explanations. Do not rely on a cached score, permission or XP award.
 
