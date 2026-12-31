@@ -20,7 +20,7 @@ def draft_question(lesson, focus, kind="MCQ"):
         if kind != "MCQ":
             if not isinstance(raw, str):
                 raise ValueError
-            return authoring.question(json.loads(raw.strip().removeprefix("```json").removesuffix("```")), kind)
+            return authoring.question(json.loads(raw.strip().removeprefix("```json").removesuffix("```")), kind, provider=True)
         result = json.loads(raw)
         choices = result["choices"]
         key = result["key"]

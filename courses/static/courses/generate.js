@@ -92,7 +92,7 @@
       } else if (q.kind === 'CODING') {
         edit('starter_code','Starter code',8000,5,false);
         const tip = document.createElement('p');
-        tip.textContent = 'Include a public example and at least one private test. Leave both fields empty for unused private tests.';
+        tip.textContent = 'For fixed output, fill only the public expected output and leave all inputs and private tests empty. If the program reads input, add a private test with a different input.';
         block.append(tip);
         for (let n=0;n<4;n++) {
           const title = n ? 'Private test '+n : 'Public example';

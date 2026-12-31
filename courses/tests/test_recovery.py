@@ -46,3 +46,61 @@ class DraftRecovery(TestCase):
         tests = course.lessons.get().questions.get().spec["tests"]
         self.assertEqual(len(tests), 2)
         self.assertEqual(tests[1]["stdout"], "0")
+
+    @patch("ai_core.authoring.complete")
+    def test_two_print_challenges(self, provider):
+        self.spec.update(topic="lerning how to print", lesson_count=1, topics=["Printing"],
+                         question_count=2, kinds=["CODING", "CODING"])
+        first = dict(kind="CODING", prompt="Print Hello", explanation="Use quotes",
+                     starter_code=None, stdin_0=None, stdout_0="Hello", stdin_1="", stdout_1="Hello")
+        second = dict(kind="CODING", prompt="Print zero", explanation="Print the digit",
+                      stdin_0="", stdout_0=0)
+        provider.return_value = json.dumps(dict(self.lesson, questions=[first, second]))
+        response = self.post("lesson", number=1)
+        self.assertEqual(response.status_code, 200, response.json())
+        draft = response.json()
+        self.assertFalse(Course.objects.exists())
+        self.assertEqual(self.post("save", lessons=[draft]).status_code, 200)
+        lesson = Course.objects.get().lessons.get()
+        for q, expected in zip(lesson.questions.order_by("pk"), ["Hello", "0"], strict=True):
+            self.assertEqual(q.spec["tests"], [dict(stdin="", stdout=expected, hidden=False)])
+        provider.assert_called_once()
+
+    @patch("ai_core.authoring.complete")
+    def test_input_tasks_and_inconsistent_cases_still_rejected(self, provider):
+        for change in [dict(stdin_1="", stdout_1=""),
+                       dict(stdin_0="", stdin_1="", stdout_1="different"),
+                       dict(stdout_0=["8"]), dict(kind="MCQ")]:
+            q = dict(self.question, **change)
+            provider.return_value = json.dumps(dict(self.lesson, questions=[q]))
+            response = self.post("lesson", number=1)
+            self.assertEqual(response.status_code, 502)
+            self.assertIn("Question 1", response.json()["error"])
+            self.assertEqual(self.post("save", lesson_count=1, lessons=[
+                dict(self.lesson, questions=[q])]).status_code, 400)
+        self.assertFalse(Course.objects.exists())
+
+    @patch("ai_core.authoring.complete")
+    def test_diagnostics_without_provider_data(self, provider):
+        for raw, reason in [('{"secret":', "malformed JSON"),
+                            (json.dumps(dict(self.lesson, questions=[])), "Expected 1"),
+                            (json.dumps(dict(self.lesson, questions=[self.question] * 2)), "distinct")]:
+            provider.return_value = raw
+            if "distinct" in reason:
+                self.spec.update(question_count=2, kinds=["CODING", "CODING"])
+            response = self.post("lesson", number=1)
+            self.assertEqual(response.status_code, 502)
+            self.assertIn(reason, response.json()["error"])
+            self.assertNotIn("secret", response.json()["error"])
+
+    @patch("ai_core.questions.complete")
+    def test_individual_print_question(self, provider):
+        teacher = User.objects.get(username="author")
+        course = Course.objects.create(teacher=teacher, title="Printing")
+        lesson = course.lessons.create(title="Print", position=1, content="Use print()")
+        provider.return_value = json.dumps(dict(kind="CODING", prompt="Print 42",
+                                                explanation="Use print", stdin_0=None, stdout_0=42))
+        response = self.client.post(f"/studio/lessons/{lesson.pk}/quiz/suggest/", {"kind": "CODING"})
+        self.assertContains(response, "Review AI draft")
+        self.assertEqual(response.context["form"].data["stdout_0"], "42")
+        self.assertFalse(lesson.questions.exists())

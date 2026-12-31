@@ -43,15 +43,35 @@ def exercise_prompt():
     return Path(__file__).with_name("prompts").joinpath("exercises_v1.txt").read_text("utf8")
 
 
-def question(data, kind="MCQ"):
+def coding_draft(data):
+    """Normalize provider formatting only. Never infer outputs or run model code."""
+    data = data.copy()
+    for key in FIELDS["CODING"]:
+        value = data.get(key)
+        if value is None:
+            data[key] = ""
+        elif key.startswith(("stdin_", "stdout_")) and type(value) in (int, float):
+            data[key] = json.dumps(value, allow_nan=False)
+    # A fixed-output exercise has only one possible empty input. Remove
+    # identical copies, but keep conflicting results for validation.
+    if data["stdin_0"] == "" and data["stdout_0"]:
+        for i in range(1, 4):
+            if data[f"stdin_{i}"] == "" and data[f"stdout_{i}"] == data["stdout_0"]:
+                data[f"stdout_{i}"] = ""
+    return data
+
+
+def question(data, kind="MCQ", *, provider=False):
     if not isinstance(data, dict) or data.get("kind", "MCQ") != kind:
         raise ValueError("Question format does not match the request.")
+    if provider and kind == "CODING":
+        data = coding_draft(data)
     if kind != "MCQ":
         result = {"kind": kind}
         for key in ("prompt", "explanation", *FIELDS[kind]):
             value = data.get(key, "")
             if not isinstance(value, str) or "\0" in value:
-                raise ValueError("Invalid exercise field.")
+                raise ValueError(f"Expected text for {key}.")
             value.encode("utf8")
             result[key] = value
         return result
@@ -66,10 +86,16 @@ def question(data, kind="MCQ"):
             "key": key, "explanation": text(data["explanation"], 2000, "explanation")}
 
 
-def lesson(data, count, kinds=None):
+def lesson(data, count, kinds=None, *, provider=False):
     kinds = kinds or ["MCQ"] * count
-    questions = [question(q, kind) for q, kind in
-                 zip(items(data["questions"], count, "quiz questions"), kinds, strict=True)]
+    raw = items(data["questions"], count, "quiz questions")
+    questions = []
+    for number, (q, kind) in enumerate(zip(raw, kinds, strict=True), 1):
+        try:
+            questions.append(question(q, kind, provider=provider))
+        except (ValueError, KeyError) as exc:
+            reason = str(exc) if type(exc) is ValueError else "Check the required fields."
+            raise ValueError(f"Question {number} ({kind}) · {reason}") from exc
     distinct([q["prompt"] for q in questions], "questions")
     return {"title": text(data["title"], 120, "lesson title"),
             "content": text(data["content"], 12000, "lesson content"), "questions": questions}
@@ -83,6 +109,8 @@ def generate(kind, context):
 Return one JSON object with title, content and questions. Write Markdown content under 350
 words including an objective, explanation, fenced Python example with output and a task.
 Return distinct questions in the exact order specified by kinds, one per entry.
+Use exactly question_count entries even when kinds repeat. Use double-quoted JSON keys,
+escape quotes inside text and encode line breaks as backslash-n. Do not wrap JSON in Markdown.
 """ + exercise_prompt()
     try:
         raw = complete([{"role": "system", "content": prompt},
@@ -91,9 +119,21 @@ Return distinct questions in the exact order specified by kinds, one per entry.
         if not isinstance(raw, str):
             raise ValueError
         raw = re.sub(r"^\s*```(?:json)?\s*|\s*```\s*$", "", raw, flags=re.I)
-        data = json.loads(raw)
+        try:
+            data = json.loads(raw)
+        except json.JSONDecodeError:
+            raise DraftError("AI returned malformed JSON. Retry with a shorter lesson or fewer questions.") from None
         if kind == "outline":
             return outline(data, context["lesson_count"])
-        return lesson(data, context["question_count"], context.get("kinds"))
+        if isinstance(data, dict) and context.get("lesson_title"):
+            data["title"] = context["lesson_title"]
+        try:
+            return lesson(data, context["question_count"], context.get("kinds"), provider=True)
+        except ValueError as exc:
+            if type(exc) is not ValueError:
+                raise
+            raise DraftError(f"Invalid AI lesson. {exc} Retry the lesson.") from None
+        except KeyError:
+            raise DraftError("AI omitted a required lesson or question field. Retry the lesson.") from None
     except (KeyError, TypeError, ValueError, IndexError, RecursionError):
         raise DraftError("AI returned an incomplete or invalid draft. Retry or simplify the instructions.") from None

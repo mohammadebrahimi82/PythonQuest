@@ -26,6 +26,8 @@ def checked_form(data, lesson=None, *, review=False):
         field = next(iter(form.errors))
         label = form.fields[field].label if field in form.fields else "Exercise"
         raise ValueError(f"{label or field} · {form.errors[field][0]}")
-    if kind == QuestionKind.CODING and len(form.cleaned_data["spec"]["tests"]) < 2:
-        raise ValueError("Include a private test with distinct input.")
+    if kind == QuestionKind.CODING:
+        tests = form.cleaned_data["spec"]["tests"]
+        if len(tests) == 1 and tests[0]["stdin"]:
+            raise ValueError("For a program that reads input, include a private test with distinct input.")
     return form
