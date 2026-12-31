@@ -18,9 +18,10 @@ def checked_form(data, lesson=None, *, review=False):
     editor = EDITORS[kind][0]
     form = editor(data, question=Question(kind=kind, lesson=lesson))
     if not form.is_valid():
-        # A missing output is editable in the lesson builder. Saving stays strict.
-        if review and kind == QuestionKind.CODING and all(
-                error.code == "missing_output"
+        # Teachers may repair omissions during review. Other validation errors
+        # (e.g. conflicting tests) still reject the response. Saves stay strict.
+        if review and all(
+                error.code in ("required", "missing_output")
                 for errors in form.errors.as_data().values() for error in errors):
             return form
         field = next(iter(form.errors))

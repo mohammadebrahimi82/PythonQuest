@@ -126,7 +126,7 @@ def suggest(request, pk):
             raise ValueError("Choose a question format.")
         initial = draft_question(lesson, focus, kind)
         if kind in EDITORS:
-            form = checked_form(initial, lesson)
+            form = checked_form(initial, lesson, review=True)
             _, route, template = EDITORS[kind]
             return render(request, f"courses/{template}.html", {
                 "form": form, "kind": kind, "course": lesson.course, "lesson": lesson,
@@ -137,6 +137,8 @@ def suggest(request, pk):
             "course": lesson.course, "lesson": lesson, "focus": focus, "selected": kind})
     form = QuestionForm(question=Question(lesson=lesson))
     form.initial.update(initial)
+    if not initial["prompt"] or not initial["explanation"]:
+        form = QuestionForm(initial, question=Question(lesson=lesson))
     return render(request, "courses/form.html", {
         "form": form, "course": lesson.course, "lesson": lesson, "kind": "question",
         "heading": "Review AI question", "suggested": True})

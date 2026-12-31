@@ -57,6 +57,21 @@
     parent.append(wrapper);
     return el;
   }
+  function flagOmission(block, control, name) {
+    const issue = document.createElement('p');
+    issue.className = 'error';
+    issue.textContent = name + ' is required. Complete it before saving.';
+    control.parentElement.append(issue);
+    function check() {
+      const missing = !control.value.trim();
+      issue.hidden = !missing;
+      control.setCustomValidity(missing ? issue.textContent : '');
+      if (missing) block.open = true;
+    }
+    control.addEventListener('input', check);
+    control.addEventListener('invalid', () => { block.open = true; });
+    check();
+  }
   function showDraft(item) {
     const section = document.createElement('section');
     field(section,'Lesson ' + lessons.length + ' title',item.title,120,v => item.title = v);
@@ -67,20 +82,27 @@
       const prefix = (i+1)+' · '+formats[q.kind || 'MCQ']+' · ';
       summary.textContent = prefix + q.prompt;
       block.append(summary);
-      field(block,'Question',q.prompt,1500,v => {
+      const prompt = field(block,'Question',q.prompt,1500,v => {
         q.prompt=v;
         summary.textContent=prefix+v;
       },2);
-      const edit = (key,title,limit,rows,required=true) =>
-        field(block,title,q[key],limit,v=>q[key]=v,rows,required);
+      flagOmission(block, prompt, 'Question');
+      const edit = (key,title,limit,rows,required=true) => {
+        const control = field(block,title,q[key],limit,v=>q[key]=v,rows,required);
+        if (required && !key.startsWith('stdout_')) flagOmission(block, control, title);
+        return control;
+      };
       if (q.kind === 'TRUE_FALSE') {
         const label = document.createElement('label');
         label.textContent = 'Correct answer';
         const select = document.createElement('select');
+        select.required = true;
+        select.add(new Option('Choose an answer','',false,!q.answers));
         for (const answer of ['True','False']) select.add(new Option(answer,answer,false,q.answers===answer));
         select.onchange = () => q.answers=select.value;
         label.append(select);
         block.append(label);
+        flagOmission(block, select, 'Correct answer');
       } else if (q.kind === 'SHORT_TEXT') {
         edit('answers','Accepted answers · one per line, case sensitive',2410,3);
       } else if (q.kind === 'FILL_BLANK') {
@@ -124,12 +146,17 @@
         label.append(select);
         block.append(label);
       }
-      field(block,'Explanation',q.explanation,2000,v => q.explanation=v,3);
+      edit('explanation','Explanation',2000,3);
       section.append(block);
     });
     get('drafts').append(section);
     get('review').hidden = false;
   }
+  const repairNotice = 'Drafts generated. Complete the highlighted fields before saving.';
+  get('drafts').addEventListener('input', () => {
+    if (get('notice').textContent === repairNotice && !get('drafts').querySelector(':invalid'))
+      notify('Ready for review. Nothing is published or saved yet.');
+  });
   async function writeLessons() {
     get('partial').hidden = get('partial').disabled = true;
     while (lessons.length < spec.lesson_count) {
@@ -139,9 +166,9 @@
       lessons.push(lesson);
       showDraft(lesson);
     }
-    const missing = get('drafts').querySelector('textarea:invalid');
+    const missing = get('drafts').querySelector('textarea:invalid, select:invalid, input:invalid');
     if (missing) {
-      notify('Drafts generated. Complete the highlighted fields before saving.',true);
+      notify(repairNotice,true);
       missing.focus();
     } else notify('Ready for review. Nothing is published or saved yet.');
     get('save').disabled = false;

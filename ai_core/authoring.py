@@ -45,12 +45,9 @@ def exercise_prompt():
 
 def coding_draft(data):
     """Normalize provider formatting only. Never infer outputs or run model code."""
-    data = data.copy()
     for key in FIELDS["CODING"]:
-        value = data.get(key)
-        if value is None:
-            data[key] = ""
-        elif key.startswith(("stdin_", "stdout_")) and type(value) in (int, float):
+        value = data[key]
+        if key.startswith(("stdin_", "stdout_")) and type(value) in (int, float):
             data[key] = json.dumps(value, allow_nan=False)
     # A fixed-output exercise has only one possible empty input. Remove
     # identical copies, but keep conflicting results for validation.
@@ -64,8 +61,16 @@ def coding_draft(data):
 def question(data, kind="MCQ", *, provider=False):
     if not isinstance(data, dict) or data.get("kind", "MCQ") != kind:
         raise ValueError("Question format does not match the request.")
-    if provider and kind == "CODING":
-        data = coding_draft(data)
+    if provider:
+        # Preserve an editable hole instead of inventing teaching material.
+        data = data.copy()
+        for key in ("prompt", "explanation", *FIELDS.get(kind, ())):
+            value = data.get(key)
+            if value is None or (isinstance(value, str) and not value.strip()
+                                 and not key.startswith(("stdin_", "stdout_"))):
+                data[key] = ""
+        if kind == "CODING":
+            data = coding_draft(data)
     if kind != "MCQ":
         result = {"kind": kind}
         for key in ("prompt", "explanation", *FIELDS[kind]):
@@ -82,8 +87,14 @@ def question(data, kind="MCQ", *, provider=False):
     key = data["key"]
     if type(key) is not int or not 1 <= key <= 4:
         raise ValueError("Select one correct answer.")
-    return {"prompt": text(data["prompt"], 1500, "question"), "choices": choices,
-            "key": key, "explanation": text(data["explanation"], 2000, "explanation")}
+
+    def required(name, limit):
+        if provider and data[name] == "":
+            return ""
+        return text(data[name], limit, name)
+
+    return {"prompt": required("prompt", 1500), "choices": choices,
+            "key": key, "explanation": required("explanation", 2000)}
 
 
 def lesson(data, count, kinds=None, *, provider=False):
@@ -96,7 +107,7 @@ def lesson(data, count, kinds=None, *, provider=False):
         except (ValueError, KeyError) as exc:
             reason = str(exc) if type(exc) is ValueError else "Check the required fields."
             raise ValueError(f"Question {number} ({kind}) · {reason}") from exc
-    distinct([q["prompt"] for q in questions], "questions")
+    distinct([q["prompt"] for q in questions if q["prompt"] or not provider], "questions")
     return {"title": text(data["title"], 120, "lesson title"),
             "content": text(data["content"], 12000, "lesson content"), "questions": questions}
 

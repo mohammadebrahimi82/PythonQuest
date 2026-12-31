@@ -104,3 +104,73 @@ class DraftRecovery(TestCase):
         self.assertContains(response, "Review AI draft")
         self.assertEqual(response.context["form"].data["stdout_0"], "42")
         self.assertFalse(lesson.questions.exists())
+
+    @patch("ai_core.authoring.complete")
+    def test_input_print_missing_explanation(self, provider):
+        course = Course.objects.create(teacher=User.objects.get(username="author"), title="Python")
+        url = f"/studio/{course.pk}/generate/"
+        spec = dict(topic="get input and print them", level=1, language="English",
+                    question_count=2, kinds=["CODE_COMPLETION", "CODING"])
+        first = dict(kind="CODE_COMPLETION", prompt="Read a line", template="s = [[?]]()",
+                     keys="input", explanation="input reads one line.")
+        second = dict(kind="CODING", prompt="Echo one line", stdin_0="one", stdout_0="one",
+                      stdin_1="two", stdout_1="two")
+        provider.return_value = json.dumps(dict(self.lesson, questions=[first, second]))
+
+        def post(action, **fields):
+            return self.client.post(url, dict(spec, action=action, **fields),
+                                    content_type="application/json")
+
+        response = post("lesson")
+        self.assertEqual(response.status_code, 200, response.json())
+        draft = response.json()
+        self.assertEqual(draft["questions"][1]["explanation"], "")
+        self.assertEqual(post("save", lessons=[draft]).status_code, 400)
+        self.assertFalse(course.lessons.exists())
+        draft["questions"][1]["explanation"] = "print displays the line read by input."
+        self.assertEqual(post("save", lessons=[draft]).status_code, 200)
+        a, b = course.lessons.get().questions.order_by("pk")
+        self.assertEqual(a.explanation, first["explanation"])
+        self.assertEqual(b.explanation, draft["questions"][1]["explanation"])
+        self.assertEqual(b.spec["tests"][1]["stdout"], "two")
+        provider.assert_called_once()
+
+    @patch("ai_core.authoring.complete")
+    def test_repair_multiple_formats_without_guessing_answers(self, provider):
+        questions = [
+            dict(kind="MCQ", prompt="Two plus two?", choices=["1", "2", "3", "4"], key=4),
+            dict(kind="TRUE_FALSE", prompt="Zero is even.", answers=None),
+            dict(kind="SHORT_TEXT", prompt="Type of 1?", answers="int", explanation="   "),
+            dict(kind="FILL_BLANK", prompt="Choose two", sentence="[[1]]", bank=None),
+            dict(kind="CODE_COMPLETION", prompt="Show x", template="[[?]](x)", keys=None),
+            dict(self.question, explanation=None, stdin_2="5", stdout_2=""),
+        ]
+        self.spec.update(question_count=6, kinds=[q["kind"] for q in questions],
+                         lesson_count=1, topics=["Basics"])
+        provider.return_value = json.dumps(dict(self.lesson, questions=questions))
+        response = self.post("lesson", number=1)
+        self.assertEqual(response.status_code, 200, response.json())
+        draft = response.json()
+        self.assertEqual(draft["questions"][1]["answers"], "")
+        self.assertTrue(all(not q["explanation"] for q in draft["questions"]))
+        self.assertEqual(self.post("save", lessons=[draft]).status_code, 400)
+        self.assertFalse(Course.objects.exists())
+        for q in draft["questions"]:
+            q["explanation"] = "Teacher reviewed this exercise."
+        draft["questions"][1]["answers"] = "True"
+        draft["questions"][3]["bank"] = "2\n3"
+        draft["questions"][4]["keys"] = "print"
+        draft["questions"][5]["stdout_2"] = "10"
+        self.assertEqual(self.post("save", lessons=[draft]).status_code, 200)
+        provider.assert_called_once()
+
+    @patch("ai_core.questions.complete")
+    def test_standalone_question_can_be_corrected(self, provider):
+        course = Course.objects.create(teacher=User.objects.get(username="author"), title="Python")
+        lesson = course.lessons.create(title="Print", content="Intro", position=1)
+        for q in [dict(self.question, explanation=None),
+                  dict(kind="MCQ", prompt="Two plus two?", choices=["1", "2", "3", "4"], key=4)]:
+            provider.return_value = json.dumps(q)
+            page = self.client.post(f"/studio/lessons/{lesson.pk}/quiz/suggest/", {"kind": q["kind"]})
+            self.assertIn("explanation", page.context["form"].errors)
+            self.assertFalse(lesson.questions.exists())
