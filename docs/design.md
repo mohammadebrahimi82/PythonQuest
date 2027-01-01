@@ -67,12 +67,29 @@ sequenceDiagram
 |---|---|---|
 | A | US-07 manual authoring, AI drafts, teacher approval | New reviewed course reaches B's screen. Draft and unauthorized access tests pass. |
 | A | AI core and US-05 lesson help and mistake explanations | In-place explanations tailored to learner knowledge. Mock timeout and malformed output. |
-| D2 | Course 1 | Deliver all five Python Fundamentals lessons and 25 questions per Sprint-1.md. |
+| D2 | Course 1 | Deliver all five Python Fundamentals lessons, the final challenge and 31 exercises per Sprint-1.md. |
 | B | Accounts and US-02 lessons | Register, return after logout and see scores and progress. Other users see their own history. |
 | B | US-03 rewards | Display XP, levels, streaks and badges. Test retries, midnight and missed days. |
 | Both | Release | Fresh setup, reviewed PRs, CI, demo, updated diagrams and evidence. |
 
 Provider selection is complete. Next sprint candidates include US-01 placement and US-04 quests. US-06 friends and US-08 analytics remain mandatory later. The full project also requires documented design and tests for AI quiz generation, adaptive review, authoring and written-answer feedback.
+
+## Accounts, progress and rewards • TS-03, US-02, US-03
+
+Registration creates a user without permissions. The teacher role is the existing courses.change_lesson permission. The dashboard reads published lessons through courses.services.lesson_index and adds only the signed-in learner's attempts and completions.
+
+```mermaid
+flowchart LR
+    View["learning.views.home"] --> Progress["learning.progress"]
+    Progress --> Courses["courses.services"]
+    Progress --> Saved[("Attempt and Completion")]
+    View --> Summary["rewards.services.reward_summary"]
+    Summary --> Saved
+    Summary --> Award[("LessonAward")]
+    Summary --> Rules["rewards.rules"]
+```
+
+Levels, streaks and badges are derived on each request from saved rows. No new tables or changes to submit_quiz and award_completion signatures. See learning/test_progress.py, rewards/test_rewards.py, rewards/test_rules.py and accounts/test_accounts.py.
 
 ## AI decisions to record before live integration
 

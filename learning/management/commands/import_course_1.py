@@ -64,8 +64,22 @@ def exercise(raw):
                  spec=spec), choices)
 
 
+def read_source():
+    """Return the parsed course file. utf-8-sig also accepts files saved with a BOM."""
+    try:
+        return json.loads(SOURCE.read_text(encoding="utf-8-sig"))
+    except FileNotFoundError:
+        raise CommandError(f"Course file not found: {SOURCE}. Check that you are on a branch "
+                           "that contains content/course_1.json and rebuild the web image.") from None
+    except UnicodeDecodeError:
+        raise CommandError(f"{SOURCE} is not UTF-8 text. Save it again as UTF-8.") from None
+    except json.JSONDecodeError as exc:
+        raise CommandError(f"{SOURCE} is not valid JSON at line {exc.lineno}, "
+                           f"column {exc.colno}: {exc.msg}.") from None
+
+
 def read_course():
-    course = json.loads(SOURCE.read_text(encoding="utf8"))
+    course = read_source()
     if course["title"] != TITLE:
         raise ValueError("Unexpected course title.")
     lessons = []
@@ -100,8 +114,13 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("--teacher", required=True)
         parser.add_argument("--publish", action="store_true")
+        parser.add_argument("--if-missing", action="store_true",
+                            help=f"Do nothing when any course named {TITLE} already exists.")
 
     def handle(self, *args, **options):
+        if options["if_missing"] and Course.objects.filter(title=TITLE).exists():
+            self.stdout.write(f"{TITLE} already exists. Nothing was changed.")
+            return
         try:
             lessons = read_course()
             self.install(options["teacher"], lessons, options["publish"])

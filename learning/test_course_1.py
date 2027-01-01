@@ -6,10 +6,11 @@ from django.contrib.auth.models import User
 from django.core.management import call_command, CommandError
 from django.test import TestCase
 
-from courses.models import Course, Question
+from courses.models import Choice, Course, Lesson, Question
 from courses.services import get_lesson, list_lessons
 from .management.commands.import_course_1 import SOURCE
-from .models import Attempt
+from rewards.models import LessonAward
+from .models import Attempt, Completion
 from .runner import execute
 from .services import submit_quiz
 
@@ -77,6 +78,26 @@ class CourseOneTests(TestCase):
                 if q.get("kind") == "CODING":
                     self.assertEqual(len(q["examples"]), 1)
                     self.assertFalse(q["examples"][0]["hidden"])
+
+    def test_repeat_import_keeps_ids_and_two_learners_history(self):
+        self.install(True)
+        second = User.objects.create_user("second-student")
+        row = list_lessons()[0]
+        quiz = get_lesson(row["id"])["questions"]
+        answers = {q["id"]: q["choices"][answer - 1]["id"] if isinstance(answer, int) else answer
+                   for q, answer in zip(quiz, SOLUTIONS[0], strict=True)}
+        for learner in (self.learner, second):
+            submit_quiz(learner, row["id"], answers)
+
+        def saved():
+            return [list(model.objects.order_by("pk").values())
+                    for model in (Course, Lesson, Question, Choice, Attempt, Completion, LessonAward)]
+
+        before = saved()
+        self.install()
+        self.install(True)
+        self.assertEqual(saved(), before)
+        self.assertEqual(LessonAward.objects.count(), 2)
 
     def test_conflict_preserves_edits(self):
         self.install()

@@ -59,7 +59,25 @@ Local development only. Debug mode, a local database password and a per-process 
 
 Working base — Django login/logout, seed command, publish validation service, lesson list, quiz submission, saved attempts, completion, one-time XP, fallback explanation service and contract tests.
 
-Still to build — registration, role management, learner progress views, levels, streaks and badges. The sample pages are deliberately small. No API keys or paid calls are needed. This foundation does not mark any full user story complete.
+Accounts, learner progress, levels, streaks and badges are described below. The sample pages are deliberately small. No API keys or paid calls are needed. This foundation does not mark any full user story complete.
+
+## Accounts, progress and rewards (TS-03, US-02, US-03)
+
+Choose **Create a learner account** on the sign-in page. Registration only creates learners. Teacher rights are granted on the server with `create_teacher`.
+
+The home page is the dashboard. It shows level, XP, day streak, badges and each published course with completion, last score and best score. A lesson page lists your ten newest scores.
+
+These are proposed game rules in `rewards/rules.py`.
+
+| Rule | Value |
+|---|---|
+| XP | 10 for the first complete submission of a lesson, 0 for retakes |
+| Level | Starts at 1. One level per 30 XP |
+| Streak | Calendar days in a row with at least one saved submission, retakes included. It stays alive until a full day is missed |
+| Time zone | Days follow `TIME_ZONE` in settings, currently UTC (the day changes at 03:30 in Tehran) |
+| Badges | First lesson, five lessons, a perfect score, three-day streak, seven-day streak. Earned badges are never removed |
+
+XP, streaks and badges are calculated from saved attempts and awards, so there is no migration. Run `docker compose exec web python manage.py test accounts learning rewards`.
 
 ## Try manual authoring (US-07)
 

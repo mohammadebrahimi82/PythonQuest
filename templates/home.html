@@ -5,10 +5,27 @@
 <script defer src="{% static 'courses/blanks.js' %}"></script>
 <script defer src="{% static 'courses/program.js' %}"></script>
 <link rel="stylesheet" href="{% static 'courses/program.css' %}">
+<style>
+.stats{display:flex;flex-wrap:wrap;gap:.75rem;padding:0;list-style:none}
+.stats li{flex:1;min-width:8rem;border:1px solid #b8ccd5;border-radius:10px;padding:.5rem .8rem}
+.stats b{display:block;font-size:1.5rem}
+progress{width:100%}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:.25rem;border-bottom:1px solid #dde7ec}
+.locked{color:#5d6d7e}
+</style>
 {% if lesson %}
 <a href="/">All lessons</a>
 <h1>{{ lesson.title }}</h1><article>{{ lesson.content|lesson_text }}</article>
-{% if result %}<p role="status">Score {{ result.correct }}/{{ result.total }} · +{{ result.xp_added }} XP · {{ result.percent }}%</p>{% endif %}
+<p>Level {{ rewards.level }} · {{ rewards.xp }} XP · {{ rewards.streak }}-day streak{% if history.completed_at %} · Lesson completed {{ history.completed_at|date:"Y-m-d" }}{% endif %}</p>
+{% if result %}<p role="status">Score {{ result.correct }}/{{ result.total }} · +{{ result.xp_added }} XP · {{ result.percent }}%</p>
+{% if result.level_up %}<p role="status">Level up! You reached level {{ result.level_up }}.</p>{% endif %}
+{% for title in result.new_badges %}<p role="status">New badge: {{ title }}</p>{% endfor %}{% endif %}
+{% if history.count %}<details><summary>Previous scores · {{ history.count }} attempt{{ history.count|pluralize }} · best {{ history.best.correct }}/{{ history.best.total }}</summary>
+<table><thead><tr><th scope="col">Submitted</th><th scope="col">Score</th></tr></thead><tbody>
+{% for row in history.recent %}<tr><td>{{ row.submitted_at|date:"Y-m-d H:i T" }}</td><td>{{ row.correct }}/{{ row.total }}</td></tr>
+{% endfor %}</tbody></table>
+{% if history.count > history.recent|length %}<p>Showing the newest {{ history.recent|length }}.</p>{% endif %}
+</details>{% endif %}
 {% if review %}<button type="button" class="pq-context" data-mode="summary" data-attempt="{{ review.pk }}">Review last quiz · {{ review.correct }}/{{ review.total }}</button>{% endif %}
 <form method="post">{% csrf_token %}
 {% for q in lesson.questions %}<fieldset><legend>{{ q.prompt }}</legend>
@@ -23,12 +40,24 @@
 {% else %}{% for c in q.choices %}<label><input type="radio" name="{{ q.id }}" value="{{ c.id }}" required> {{ c.text }}</label>{% endfor %}{% endif %}
 </fieldset>{% endfor %}<button>Submit quiz</button></form>
 {% else %}
+<h1>Your dashboard</h1>
+<p>{{ user.username }} · {% if perms.courses.change_lesson %}Teacher{% else %}Learner{% endif %}</p>
+<ul class="stats">
+<li>Level<b>{{ rewards.level }}</b>{{ rewards.level_xp }}/{{ rewards.level_size }} XP to the next</li>
+<li>Total XP<b>{{ rewards.xp }}</b></li>
+<li>Day streak<b>{{ rewards.streak }}</b>Best {{ rewards.best_streak }}{% if rewards.streak and not rewards.active_today %} · practise today to keep it{% endif %}</li>
+</ul>
+<h2>Badges</h2>
+<ul>{% for badge in rewards.badges %}<li{% if not badge.earned %} class="locked"{% endif %}><strong>{{ badge.title }}</strong> · {% if badge.earned %}Earned{% else %}Locked{% endif %} · {{ badge.description }}</li>{% endfor %}</ul>
 <h1>Published lessons</h1>
-{% regroup lessons by course_id as courses %}
 {% for course in courses %}
-<h2>{{ course.list.0.course__title }}</h2>
-{% for item in course.list %}<p>{{ item.position }} · <a href="{% url 'lesson' item.id %}">{{ item.title }}</a></p>{% endfor %}
-{% empty %}No published lessons yet.{% endfor %}
+<h2>{{ course.title }}</h2>
+<p>{{ course.completed }} of {{ course.total }} lesson{{ course.total|pluralize }} completed</p>
+<progress max="{{ course.total }}" value="{{ course.completed }}" aria-label="Course progress"></progress>
+{% if course.next %}<p><a href="{% url 'lesson' course.next.id %}">Continue · {{ course.next.title }}</a></p>{% else %}<p>All published lessons completed.</p>{% endif %}
+{% for item in course.lessons %}<p>{{ item.position }} · <a href="{% url 'lesson' item.id %}">{{ item.title }}</a>
+<br><small>{% if item.completed %}Completed{% elif item.attempts %}In progress{% else %}Not started{% endif %}{% if item.attempts %} · last {{ item.last.correct }}/{{ item.last.total }} · best {{ item.best.correct }}/{{ item.best.total }} · {{ item.attempts }} attempt{{ item.attempts|pluralize }}{% endif %}</small></p>{% endfor %}
+{% empty %}<p>No published lessons yet.</p>{% endfor %}
 {% endif %}
 {% include "tutor/chat_widget.html" %}
 {% endblock %}

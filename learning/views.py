@@ -8,8 +8,11 @@ from django.shortcuts import render, redirect
 from django.views.decorators.http import require_http_methods
 from courses.blanks import grade_blanks
 from courses.question_types import DIRECT_KINDS, GAP_KINDS, QuestionKind, grade_direct
-from courses.services import get_lesson, lesson_index
+from courses.services import get_lesson
+from rewards.rules import new_rewards
+from rewards.services import reward_summary
 from .models import Attempt
+from .progress import course_progress, lesson_history
 from .services import submit_quiz
 
 
@@ -17,7 +20,8 @@ from .services import submit_quiz
 @require_http_methods(["GET", "POST"])
 def home(request, lesson_id=None):
     if lesson_id is None:
-        return render(request, "home.html", {"lessons": lesson_index()})
+        return render(request, "home.html", {
+            "courses": course_progress(request.user), "rewards": reward_summary(request.user)})
     lesson = get_lesson(lesson_id)
     if request.method == "POST":
         try:
@@ -39,7 +43,10 @@ def home(request, lesson_id=None):
                 else:
                     choice, = values
                     answers[q["id"]] = int(choice)
-            request.session[f"result-{lesson_id}"] = submit_quiz(request.user, lesson_id, answers)
+            before = reward_summary(request.user)
+            result = submit_quiz(request.user, lesson_id, answers)
+            request.session[f"result-{lesson_id}"] = {
+                **result, **new_rewards(before, reward_summary(request.user))}
         except ValidationError as exc:
             return HttpResponseBadRequest(exc.messages[0], content_type="text/plain")
         except (KeyError, ValueError):
@@ -62,7 +69,9 @@ def home(request, lesson_id=None):
             marks = grade_blanks(blank, selected)
             questions[blank.pk]["feedback"] = list(zip(selected, marks))
     return render(request, "home.html", {
-        "lesson": lesson, "result": result, "review": latest})
+        "lesson": lesson, "result": result, "review": latest,
+        "history": lesson_history(request.user, lesson_id),
+        "rewards": reward_summary(request.user)})
 
 
 def over_limit(key, maximum):

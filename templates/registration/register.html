@@ -1,0 +1,4 @@
+{% extends "base.html" %}
+{% block content %}<h1>Create a learner account</h1>
+<form method="post">{% csrf_token %}{{ form.as_p }}<button>Register</button></form>
+<p>Already registered? <a href="{% url 'login' %}">Sign in</a></p>{% endblock %}
