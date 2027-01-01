@@ -19,11 +19,17 @@ docker compose exec web python manage.py changepassword demo-learner
 docker compose exec web python manage.py test
 ```
 
-Choose Variables and submit 5 twice. Expect +10 then +0 XP. The demo seed has two visible lessons and one draft. Python Fundamentals is installed separately.
+Choose Variables and submit 5 twice. Expect +10 then +0 XP. The demo seed has two visible lessons and one draft. Startup then publishes Python Fundamentals under the reserved demo-author account if no course with that title exists. The demo-author account has no login password. Existing courses and passwords stay unchanged.
 
 ## Course 1 · Python Fundamentals
 
-Use an existing teacher account. On a fresh database, run `docker compose exec web python manage.py create_teacher teacher1` once and keep the generated password.
+For Teacher Studio, use your own teacher account. To create one, run `docker compose exec web python manage.py create_teacher teacher1` once and keep the generated password. If teacher1 already exists, use the recovery command below.
+
+```powershell
+docker compose exec web python manage.py changepassword teacher1
+```
+
+The following manual import is optional. It creates a separate teacher-owned copy if the starter course belongs to demo-author. Skip it if you only need the learner version.
 
 ```powershell
 docker compose exec web python manage.py import_course_1 --teacher teacher1

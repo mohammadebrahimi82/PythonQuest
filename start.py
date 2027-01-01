@@ -11,7 +11,7 @@ def manage(command, *, check=True):
 
 
 manage("migrate")
-# manage("seed_demo")
+manage("seed_demo")
 # Show the bundled course on a new database. An existing copy is never touched, and
 # a failed import is printed in the log without stopping the site.
 manage("import_course_1 --teacher demo-author --publish --if-missing", check=False)
